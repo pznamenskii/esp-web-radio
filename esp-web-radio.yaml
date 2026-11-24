@@ -178,6 +178,10 @@ logger:
 api:
   encryption:
     key: !secret api_encryption_key
+  outgoing_connection:
+    host: !secret ha_api_callback_ip               # адрес, куда звонить
+    port: !secret ha_api_callback_port                       # по умолчанию 6054
+    delay: 60s                        # по умолчанию 60s
 
 ota:
   - platform: esphome
