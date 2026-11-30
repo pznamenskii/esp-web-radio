@@ -215,6 +215,16 @@ captive_portal:
 logger:
   level: DEBUG
   baud_rate: 115200
+  logs:
+    # Cross-segment playback diagnosis: the device must fetch the stream URL
+    # that Music Assistant sends via media_player.play_media. `audio_reader`
+    # deliberately does NOT log the URL (HA media URLs carry a signature), but
+    # the media_player base logs `Media URL: ...` at VERBOSE when the call
+    # arrives. This prints the exact host/port the device tries to reach, so a
+    # timeout reveals which address/port must be reachable from the device's
+    # segment (only the API port 6054 is forwarded today).
+    # Can be relaxed back to DEBUG once cross-segment playback is confirmed.
+    media_player: VERBOSE
 
 # Home Assistant native API
 api:

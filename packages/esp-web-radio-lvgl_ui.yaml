@@ -613,21 +613,50 @@ ota:        # OTA progress bar popup
               - lvgl.resume:
               - lvgl.widget.redraw:
               - light.turn_on: backlight
+        # Reset the progress UI for a fresh update, then dim the page and show
+        # the centered OTA card on top.
+        - lvgl.bar.update:
+            id: ota_bar_percentage
+            value: 0
+        - lvgl.label.update:
+            id: ota_lbl_percentage
+            text: "0 %"
+        - lvgl.widget.show: ota_backdrop
         - lvgl.widget.show: ota_popup
         - lambda: "id(backlight).loop();"
         - lambda: "id(mylvgl).loop();"
     on_progress:
-        then:
-          - lvgl.bar.update:
-              id: ota_bar_percentage
-              value: !lambda "return (int)x;"
-          - lvgl.label.update:
-              id: ota_lbl_percentage
-              text:
-                format: "завершено %0.1f%%"
-                args: ["x"]
-          - lambda: "id(backlight).loop();"
-          - lambda: "id(mylvgl).loop();"
+      then:
+        - lvgl.bar.update:
+            id: ota_bar_percentage
+            value: !lambda "return (int) x;"
+        - lvgl.label.update:
+            id: ota_lbl_percentage
+            text: !lambda |-
+              char buf[16];
+              snprintf(buf, sizeof(buf), "%d %%", (int) x);
+              return buf;
+        - lambda: "id(backlight).loop();"
+        - lambda: "id(mylvgl).loop();"
+    on_end:
+      then:
+        - logger.log: "OTA finished"
+        - lvgl.bar.update:
+            id: ota_bar_percentage
+            value: 100
+        - lvgl.label.update:
+            id: ota_lbl_percentage
+            text: "100 %"
+        - lambda: "id(mylvgl).loop();"
+        # Give the final frame time to render before the device reboots.
+        - delay: 700ms
+        - lvgl.widget.hide: ota_popup
+        - lvgl.widget.hide: ota_backdrop
+    on_error:
+      then:
+        - logger.log: "OTA failed"
+        - lvgl.widget.hide: ota_popup
+        - lvgl.widget.hide: ota_backdrop
 
 # ---------------------------------------------------------------------------
 # AP state watcher: always-on; polls wifi.ap_active every 500 ms only while
@@ -757,38 +786,8 @@ lvgl:
           on_click:
             - logger.log: "[UI] CLICKED boot_screen dismiss"
             - lvgl.widget.hide: boot_screen
-      - obj:      # OTA popup
-          id: ota_popup
-          hidden: true
-          clickable: false
-          x: 0
-          y: 0
-          width: 100%
-          height: 100%
-          pad_all: 10
-          bg_color: ${color_panel}
-          bg_opa: cover
-          widgets:
-            - label:
-                id: ota_lbl_title
-                x: 2
-                y: 2
-                text: "Идёт обновление"
-            - label:
-                id: ota_lbl_percentage
-                x: 2
-                y: 30
-                width: 100%
-                text: "0 %"
-            - bar:
-                id: ota_bar_percentage
-                x: 2
-                y: 60
-                width: 100%
-                height: 10
-                max_value: 100
-                min_value: 0
-                value: 0
+      # OTA modal widgets moved to the END of top_layer (below) so they render
+      # above the bottom nav indicator.
       - label:        # current time (HH:MM); source per `update_clock` script
           id: lbl_time
           hidden: true
@@ -911,4 +910,76 @@ lvgl:
                       text: ${text_nav_settings}
                       text_font: nav20
                       text_color: ${color_text_muted}
+      # ---------------------------------------------------------------------
+      # OTA progress modal - declared LAST inside top_layer so it renders above
+      # the bottom nav indicator. `ota_backdrop` dims the page and blocks input;
+      # `ota_popup` is the centered card. Both are hidden by default and driven
+      # by the `ota:` triggers at the top of this file.
+      # ---------------------------------------------------------------------
+      - obj:
+          id: ota_backdrop
+          hidden: true
+          clickable: true
+          x: 0
+          y: 0
+          width: 100%
+          height: 100%
+          bg_color: 0x000000
+          bg_opa: 70%
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          scrollbar_mode: "OFF"
+      - obj:
+          id: ota_popup
+          hidden: true
+          clickable: false
+          align: CENTER
+          width: 360
+          height: 150
+          styles: panel
+          pad_all: 0
+          scrollable: false
+          scrollbar_mode: "OFF"
+          widgets:
+            - label:
+                id: ota_lbl_title
+                x: 20
+                y: 14
+                width: 320
+                height: 30
+                text: "Обновление прошивки"
+                text_font: ${font_title}
+                text_color: ${color_text_primary}
+                text_align: CENTER
+            - label:
+                id: ota_lbl_percentage
+                x: 20
+                y: 50
+                width: 320
+                height: 24
+                text: "0 %"
+                text_font: ${font_body}
+                text_color: ${color_text_muted}
+                text_align: CENTER
+            - bar:
+                id: ota_bar_percentage
+                x: 20
+                y: 86
+                width: 320
+                height: 14
+                max_value: 100
+                min_value: 0
+                value: 0
+            - label:
+                id: ota_lbl_hint
+                x: 20
+                y: 110
+                width: 320
+                height: 22
+                text: "Не выключайте устройство"
+                text_font: ${font_small}
+                text_color: ${color_text_muted}
+                text_align: CENTER
   page_wrap: true
