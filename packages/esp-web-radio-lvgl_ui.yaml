@@ -12,7 +12,7 @@
 # ==============================================================================
 
 substitutions:
-  idle_timeout:          30s
+  idle_timeout:          300s
   homepage:              page_now_playing
   swipeable_page_count:  3          # swipeable pages (page_ap_setup excluded)
 
@@ -649,6 +649,26 @@ interval:
                         - lambda: 'id(ap_active) = false;'
                         - script.execute: exit_ap_mode
 
+  # ISSUE 5 FIX: boot arc animation. The LVGL `spinner` did not produce a
+  # visible animation in this build/theme, so the boot indicator is now a plain
+  # `arc` whose 60-degree accent segment is rotated by lv_arc_set_rotation()
+  # every 50 ms. Reuses the existing `boot_spinner_angle` global (esp-web-radio.yaml).
+  # Runs only while boot_screen is visible and LVGL is not paused, so it costs
+  # nothing after boot/WiFi connect.
+  - id: boot_arc_animation
+    interval: 50ms
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: 'return !lv_obj_has_flag(id(boot_screen), LV_OBJ_FLAG_HIDDEN);'
+              - not:
+                  - lvgl.is_paused
+          then:
+            - lambda: |-
+                id(boot_spinner_angle) = (id(boot_spinner_angle) + 6) % 360;
+                lv_arc_set_rotation(id(boot_arc), id(boot_spinner_angle));
+
 # ---------------------------------------------------------------------------
 # LVGL framework
 # ---------------------------------------------------------------------------
@@ -700,13 +720,24 @@ lvgl:
           pad_all: 0
           border_width: 0
           widgets:
-            - spinner:
+            # ISSUE 5 FIX: rotating 60-degree accent arc (replaces the spinner
+            # that did not animate). The background arc spans 0..60 degrees and
+            # the indicator fills it; `boot_arc_animation` rotates the whole
+            # widget via lv_arc_set_rotation() so the accent segment spins.
+            - arc:
+                id: boot_arc
                 align: CENTER
-                height: 100
                 width: 100
-                spin_time: 1s
-                arc_length: 60deg
+                height: 100
+                start_angle: 0
+                end_angle: 60
+                value: 100
+                min_value: 0
+                max_value: 100
                 arc_width: 16
+                arc_rounded: true
+                arc_color: ${color_panel}
+                rotation: 0
                 indicator:
                   arc_color: ${color_accent}
                   arc_width: 16

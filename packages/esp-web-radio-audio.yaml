@@ -158,6 +158,13 @@ media_player:
       - lvgl.widget.hide: mp_lbl_elapsed
       - lvgl.widget.hide: mp_lbl_total
       - lvgl.widget.hide: mp_bar_progress
+      # ISSUE 2 FIX: also hide the metadata labels on stop. A stream without
+      # artist/track/art must not leave the previous stream's values on screen;
+      # they are cleared on the next media_content_id change and re-shown by
+      # their on_value handlers when real metadata arrives.
+      - lvgl.widget.hide: mp_now_playing_artist
+      - lvgl.widget.hide: mp_now_playing_track
+      - lvgl.widget.hide: mp_now_playing_art
       - lvgl.label.update:
           id: mp_lbl_play_icon
           text: ${text_play}
@@ -177,6 +184,13 @@ media_player:
     # exactly these two handlers and nowhere else.
     # ──────────────────────────────────────────────────────────────────────────
     on_mute:
+      # DIAG (issue: HA controls not reflected): this fires for ANY mute change
+      # that reaches the speaker component. If HA toggling mute produces NO such
+      # log line, the change is being handled by the MA mirror entity and never
+      # forwarded to this device -> mirror-sync sensors are required.
+      - logger.log:
+          tag: diag
+          format: "EVENT on_mute (device speaker component)"
       - lambda: 'id(volume_muted) = true;'
       - switch.turn_on: dac_mute          # XSMT active-low: ON -> LOW -> DAC muted
       - lambda: 'lv_obj_set_style_text_color(id(mp_lbl_mute_icon), lv_color_hex(${color_accent}), 0);'
@@ -194,6 +208,9 @@ media_player:
                   is_volume_muted: "true"
             - lambda: 'id(volume_mute_last_pushed) = true;'
     on_unmute:
+      - logger.log:
+          tag: diag
+          format: "EVENT on_unmute (device speaker component)"
       - lambda: 'id(volume_muted) = false;'
       - switch.turn_off: dac_mute          # XSMT: OFF -> HIGH -> DAC unmuted
       - lambda: 'lv_obj_set_style_text_color(id(mp_lbl_mute_icon), lv_color_hex(${color_text_muted}), 0);'
@@ -212,6 +229,12 @@ media_player:
       # float 0..1. Single universal sync point for the popup slider + percent
       # label. Deliberately does NOT call show_volume_popup - the popup is a
       # response to a local touch, not to state changes (plan D5).
+      # DIAG (issue: HA controls not reflected): see on_mute above - absence of
+      # this line while changing volume in HA confirms the MA-mirror path.
+      - logger.log:
+          tag: diag
+          format: "EVENT on_volume x=%.2f (device speaker component)"
+          args: ['x']
       - lambda: 'id(volume_level) = x;'
       - lvgl.slider.update:
           id: volume_slider

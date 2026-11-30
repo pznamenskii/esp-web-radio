@@ -207,6 +207,10 @@ lvgl:
             height: 48
             pad_all: 0
             scrollbar_mode: "OFF"
+            # ISSUE 4 FIX: scrollbar_mode only hides the bar; the row itself is
+            # still scrollable (default true) and would swallow a vertical drag
+            # meant for the page. Disable scrolling so the whole page scrolls.
+            scrollable: false
             widgets:
               - label:
                   id: settings_lbl_wifi_icon
@@ -246,6 +250,7 @@ lvgl:
             height: 48
             pad_all: 0
             scrollbar_mode: "OFF"
+            scrollable: false
             widgets:
               - label:
                   id: settings_lbl_uptime_caption
@@ -278,6 +283,8 @@ lvgl:
             width: 448
             height: 48
             pad_all: 0
+            scrollbar_mode: "OFF"
+            scrollable: false
             on_click:
               - logger.log: "[UI] CLICKED startup volume row"
               - script.execute: show_settings_vol_popup
@@ -325,6 +332,7 @@ lvgl:
             height: 48
             pad_all: 0
             scrollbar_mode: "OFF"
+            scrollable: false
             widgets:
               - label:
                   id: settings_lbl_visualizer_icon
@@ -379,6 +387,7 @@ lvgl:
             height: 48
             pad_all: 0
             scrollbar_mode: "OFF"
+            scrollable: false
             widgets:
               - label:
                   id: settings_lbl_reset_icon

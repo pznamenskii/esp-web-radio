@@ -600,17 +600,18 @@ text_sensor:
                 id: mp_lbl_play_icon
                 text: ${text_play}
 
-  # Station name (large page title): driven ONLY by our own `station_N_name`
-  # sensors via the `play_station` immediate update. The MA mirror's radio
-  # metadata proved unstable across streams (media_title / media_album_name
-  # swap between station and song as ICY updates arrive), so no MA attribute is
-  # a reliable station-name source and the old MA-driven title overwrite was
-  # removed. Known trade-off: when playback is started from the MA UI (not from
-  # the device), the title keeps the previous station name until the next
-  # device-initiated play. The MA mirror attributes are still used for
-  # artist/track/cover below. player_state (above) stays on
-  # media_player.esp_media_player - the play/pause glyph is already driven by
-  # the native on_play/on_pause/on_idle triggers.
+  # Station name (large page title) - ISSUE 1 FIX:
+  #   - device-initiated playback: `play_station` still sets the title
+  #     immediately from `station_N_name` (lowest latency);
+  #   - MA-UI-initiated playback: the `ma_media_content_id` sensor (below)
+  #     matches `media_content_id` against `station_N_uri` and rewrites the
+  #     title with the matching `station_N_name` via `sync_now_playing_title`.
+  #     For a non-favorite MA stream the script falls back to
+  #     `media_album_name`, then to `media_title`, instead of keeping the stale
+  #     station name.
+  # player_state (above) stays on media_player.esp_media_player - the
+  # play/pause glyph is already driven by the native on_play/on_pause/on_idle
+  # triggers.
 
   # Artist (hidden when empty) - from the MA mirror (${ma_player_entity}):
   # while playback is controlled by Music Assistant the media_* attributes are
@@ -620,6 +621,12 @@ text_sensor:
     entity_id: ${ma_player_entity}
     attribute: media_artist
     on_value:
+      # DIAG (issue: stale metadata): shows whether a new stream fires an empty
+      # value (label hides) or leaves the previous value in place (stale label).
+      - logger.log:
+          tag: diag
+          format: "MA media_artist='%s'"
+          args: ['x.c_str()']
       - if:
           condition:
             lambda: return x.length() > 0;
@@ -642,6 +649,11 @@ text_sensor:
     entity_id: ${ma_player_entity}
     attribute: media_title
     on_value:
+      # DIAG (issue: stale metadata): see now_playing_artist above.
+      - logger.log:
+          tag: diag
+          format: "MA media_title='%s'"
+          args: ['x.c_str()']
       - if:
           condition:
             lambda: 'return x.length() > 0 && x != lv_label_get_text(id(mp_station_title));'
@@ -668,6 +680,49 @@ text_sensor:
             - lvgl.widget.show: mp_now_playing_art
           else:
             - lvgl.widget.hide: mp_now_playing_art
+
+  # DIAG (issues: MA-selected stream title + stale metadata). These two sensors
+  # expose the raw MA media identifiers so we can confirm what Music Assistant
+  # reports when playback is started from its own UI:
+  #   media_content_id = `library://radio/<id>` (or a stream URL) -> match it
+  #                      against station_N_uri to recover the station name;
+  #   media_album_name = the station name for MA radio (per the earlier log
+  #                      evidence: media_album_name == station, media_title ==
+  #                      ICY song). Kept internal + logging only for now; the
+  #                      title-mapping fix will consume them.
+  - platform: homeassistant
+    id: ma_media_content_id
+    entity_id: ${ma_player_entity}
+    attribute: media_content_id
+    internal: true
+    on_value:
+      - logger.log:
+          tag: diag
+          format: "MA media_content_id='%s'"
+          args: ['x.c_str()']
+      # ISSUE 2 FIX: a new stream starts here - drop the previous stream's
+      # artist/track/art so a stream without such metadata cannot show stale
+      # values from the one before it. The per-attribute handlers re-show the
+      # labels as soon as real values arrive.
+      - script.execute: reset_now_playing_metadata
+      # ISSUE 1 FIX: recover the station name (favorite) or the stream name
+      # (non-favorite) for playback started from the MA UI.
+      - script.execute: sync_now_playing_title
+
+  - platform: homeassistant
+    id: ma_media_album
+    entity_id: ${ma_player_entity}
+    attribute: media_album_name
+    internal: true
+    on_value:
+      - logger.log:
+          tag: diag
+          format: "MA media_album_name='%s'"
+          args: ['x.c_str()']
+      # The album attribute often arrives just AFTER media_content_id; re-run
+      # the title resolution so a non-favorite stream gets its album name
+      # instead of the previous station name.
+      - script.execute: sync_now_playing_title
 
   - platform: homeassistant
     entity_id: media_player.esp_media_player
@@ -699,6 +754,65 @@ text_sensor:
       return buffer;
     on_value:
       - script.execute: refresh_settings_info
+
+script:
+  # ---------------------------------------------------------------------------
+  # ISSUE 2 FIX: clear + hide the metadata labels of the previous stream.
+  # Called when MA reports a new `media_content_id` (i.e. a new stream). This
+  # covers streams that never supply artist/track/art: the labels stay hidden
+  # instead of showing the previous stream's values. Labels are re-shown by
+  # their own on_value handlers once real metadata arrives.
+  # ---------------------------------------------------------------------------
+  - id: reset_now_playing_metadata
+    then:
+      - lvgl.label.update:
+          id: mp_now_playing_artist
+          text: ""
+      - lvgl.widget.hide: mp_now_playing_artist
+      - lvgl.label.update:
+          id: mp_now_playing_track
+          text: ""
+      - lvgl.widget.hide: mp_now_playing_track
+      - lvgl.widget.hide: mp_now_playing_art
+
+  # ---------------------------------------------------------------------------
+  # ISSUE 1 FIX: resolve the big Now Playing title for MA-originated playback.
+  # Resolution order:
+  #   1. media_content_id == station_N_uri -> favorite radio: use the matching
+  #      station_N_name and sync `current_station` so prev/next continues from
+  #      the right slot;
+  #   2. otherwise (non-favorite MA stream): media_album_name;
+  #   3. otherwise: media_title (the track/stream title).
+  # Only writes when a non-empty name was resolved, so a late/missing attribute
+  # never blanks an already-correct title.
+  # ---------------------------------------------------------------------------
+  - id: sync_now_playing_title
+    mode: restart
+    then:
+      - lambda: |-
+          std::string cid = id(ma_media_content_id).has_state() ? id(ma_media_content_id).state : std::string();
+          std::string name;
+          if (!cid.empty()) {
+            if (id(station_1_url).has_state() && cid == id(station_1_url).state) { id(current_station) = 1; if (id(station_1_name).has_state()) name = id(station_1_name).state; }
+            if (id(station_2_url).has_state() && cid == id(station_2_url).state) { id(current_station) = 2; if (id(station_2_name).has_state()) name = id(station_2_name).state; }
+            if (id(station_3_url).has_state() && cid == id(station_3_url).state) { id(current_station) = 3; if (id(station_3_name).has_state()) name = id(station_3_name).state; }
+            if (id(station_4_url).has_state() && cid == id(station_4_url).state) { id(current_station) = 4; if (id(station_4_name).has_state()) name = id(station_4_name).state; }
+            if (id(station_5_url).has_state() && cid == id(station_5_url).state) { id(current_station) = 5; if (id(station_5_name).has_state()) name = id(station_5_name).state; }
+            if (id(station_6_url).has_state() && cid == id(station_6_url).state) { id(current_station) = 6; if (id(station_6_name).has_state()) name = id(station_6_name).state; }
+            if (id(station_7_url).has_state() && cid == id(station_7_url).state) { id(current_station) = 7; if (id(station_7_name).has_state()) name = id(station_7_name).state; }
+            if (id(station_8_url).has_state() && cid == id(station_8_url).state) { id(current_station) = 8; if (id(station_8_name).has_state()) name = id(station_8_name).state; }
+            if (id(station_9_url).has_state() && cid == id(station_9_url).state) { id(current_station) = 9; if (id(station_9_name).has_state()) name = id(station_9_name).state; }
+            if (id(station_10_url).has_state() && cid == id(station_10_url).state) { id(current_station) = 10; if (id(station_10_name).has_state()) name = id(station_10_name).state; }
+            if (id(station_11_url).has_state() && cid == id(station_11_url).state) { id(current_station) = 11; if (id(station_11_name).has_state()) name = id(station_11_name).state; }
+            if (id(station_12_url).has_state() && cid == id(station_12_url).state) { id(current_station) = 12; if (id(station_12_name).has_state()) name = id(station_12_name).state; }
+            if (id(station_13_url).has_state() && cid == id(station_13_url).state) { id(current_station) = 13; if (id(station_13_name).has_state()) name = id(station_13_name).state; }
+            if (id(station_14_url).has_state() && cid == id(station_14_url).state) { id(current_station) = 14; if (id(station_14_name).has_state()) name = id(station_14_name).state; }
+            if (id(station_15_url).has_state() && cid == id(station_15_url).state) { id(current_station) = 15; if (id(station_15_name).has_state()) name = id(station_15_name).state; }
+            if (id(station_16_url).has_state() && cid == id(station_16_url).state) { id(current_station) = 16; if (id(station_16_name).has_state()) name = id(station_16_name).state; }
+          }
+          if (name.empty() && id(ma_media_album).has_state() && !id(ma_media_album).state.empty()) name = id(ma_media_album).state;
+          if (name.empty() && id(now_playing_track).has_state() && !id(now_playing_track).state.empty()) name = id(now_playing_track).state;
+          if (!name.empty()) lv_label_set_text(id(mp_station_title), name.c_str());
 
 sensor:
   # Track position -> elapsed (mm:ss) + progress-bar percent.
