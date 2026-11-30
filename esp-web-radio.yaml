@@ -100,8 +100,9 @@ esphome:
             self(self, c);
           }
         };
-        fix_scroll(fix_scroll, id(page_stations));
-        fix_scroll(fix_scroll, id(page_settings));
+        // LvPageType wraps the actual LVGL screen in its public `obj` member.
+        fix_scroll(fix_scroll, id(page_stations)->obj);
+        fix_scroll(fix_scroll, id(page_settings)->obj);
 
   platformio_options:
     upload_speed: 921600
