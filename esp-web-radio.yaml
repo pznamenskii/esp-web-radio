@@ -77,6 +77,31 @@ esphome:
     # Bottom nav indicator starts focused on the home page.
     - lambda: 'id(current_page) = 0;'
     - script.execute: update_nav_indicator
+    # -------------------------------------------------------------------------
+    # ISSUE 4 FIX (page-wide scrolling): LVGL only propagates a drag to an
+    # ancestor when the pressed object carries the SCROLL_CHAIN flag; ESPHome
+    # does not set it, so the innermost button/row/container swallowed the
+    # gesture. Walk every descendant of the scrollable pages and:
+    #   - remove SCROLLABLE (so the widget itself never scrolls), and
+    #   - add SCROLL_CHAIN (so the gesture climbs to the page).
+    # Sliders and switches are skipped for SCROLLABLE removal because they use
+    # their own press/drag handling (volume sliders, visualizer switch).
+    # Result: exactly one scroll object per page - the page itself.
+    # -------------------------------------------------------------------------
+    - lambda: |-
+        auto fix_scroll = [](auto &&self, lv_obj_t *obj) -> void {
+          uint32_t n = lv_obj_get_child_count(obj);
+          for (uint32_t i = 0; i < n; i++) {
+            lv_obj_t *c = lv_obj_get_child(obj, i);
+            if (!lv_obj_check_type(c, &lv_slider_class) && !lv_obj_check_type(c, &lv_switch_class)) {
+              lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+            }
+            lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLL_CHAIN);
+            self(self, c);
+          }
+        };
+        fix_scroll(fix_scroll, id(page_stations));
+        fix_scroll(fix_scroll, id(page_settings));
 
   platformio_options:
     upload_speed: 921600

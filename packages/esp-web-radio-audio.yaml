@@ -79,6 +79,19 @@ switch:
     name: "DAC Mute"
     restore_mode: ALWAYS_OFF
     inverted: true   # ON → LOW → muted | OFF → HIGH → unmuted
+    # ISSUE 3 FIX: this GPIO switch is a separate HA entity from the media
+    # player mute. Toggling "DAC Mute" in HA changes the hardware mute directly,
+    # so the media-player on_mute/on_unmute hooks never fire. Mirror the UI
+    # state here so the device screen reflects the switch (mute glyph + the
+    # `volume_muted` mirror used by the mute button/volume keys).
+    on_turn_on:
+      - logger.log: "[UI] DAC Mute switch ON (hardware mute)"
+      - lambda: 'id(volume_muted) = true;'
+      - lambda: 'lv_obj_set_style_text_color(id(mp_lbl_mute_icon), lv_color_hex(${color_accent}), 0);'
+    on_turn_off:
+      - logger.log: "[UI] DAC Mute switch OFF (hardware unmute)"
+      - lambda: 'id(volume_muted) = false;'
+      - lambda: 'lv_obj_set_style_text_color(id(mp_lbl_mute_icon), lv_color_hex(${color_text_muted}), 0);'
 
 # ──────────────────────────────────────
 # HTTP media source: required for native (no-HA) playback of stream URLs.
