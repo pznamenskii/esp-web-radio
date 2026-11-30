@@ -33,6 +33,15 @@ lvgl:
       scrollbar_mode: "AUTO"
       # Swipe navigation: shared handlers from swipe_navigation.yaml.
       <<: !include swipe_navigation.yaml
+      # ISSUE 4 FIX: deterministic vertical scrolling. Native LVGL scroll over
+      # the buttons did not start on device, but swipe gestures are detected
+      # reliably (horizontal swipes change pages). A vertical swipe now scrolls
+      # the page explicitly by one comfortable step. No lv_indev_wait_release
+      # here, so it cannot cancel a native scroll that does start.
+      on_swipe_up:
+        - lambda: 'lv_obj_scroll_by(id(page_stations)->obj, 0, -140, LV_ANIM_ON);'
+      on_swipe_down:
+        - lambda: 'lv_obj_scroll_by(id(page_stations)->obj, 0, 140, LV_ANIM_ON);'
       widgets:
         - label:
             id: st_title

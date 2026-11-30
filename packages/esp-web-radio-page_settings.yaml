@@ -178,6 +178,11 @@ lvgl:
       # is the third swipeable page; the modulo math there keeps current_page
       # in sync (2 = Settings) so update_nav_indicator focuses the cogs slot.
       <<: !include swipe_navigation.yaml
+      # ISSUE 4 FIX: deterministic vertical scrolling (see page_stations).
+      on_swipe_up:
+        - lambda: 'lv_obj_scroll_by(id(page_settings)->obj, 0, -140, LV_ANIM_ON);'
+      on_swipe_down:
+        - lambda: 'lv_obj_scroll_by(id(page_settings)->obj, 0, 140, LV_ANIM_ON);'
       widgets:
         - label:        # title icon - cogs (mdi-cogs, menu24)
             id: settings_lbl_title_icon
@@ -425,6 +430,22 @@ lvgl:
         # It is page content, so it pans with the page when the user scrolls -
         # and always reappears over the same rows (the row that opens it sits
         # directly above, so the popup lands right under the tapped row).
+        # ISSUE 4 FIX: bottom spacer. The 5 rows end at y=326 while the page is
+        # 320 px tall and the transparent bottom nav overlays y=294..320. This
+        # invisible spacer extends the scrollable content so the last row can be
+        # scrolled fully above the nav bar (no reflow, absolute position).
+        - obj:
+            id: settings_bottom_spacer
+            x: 0
+            y: 326
+            width: 1
+            height: 40
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            scrollbar_mode: "OFF"
         - obj:
             id: settings_vol_popup
             styles: panel

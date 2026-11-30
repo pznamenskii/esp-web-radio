@@ -426,6 +426,19 @@ script:
             - 'id(station_total)'
             - 'id(station_1_name).has_state()'
             - 'id(station_1_name).has_state() ? id(station_1_name).state.c_str() : "<none>"'
+      # ISSUE 4 diagnostic: page scroll metrics + whether the boot flag fix was
+      # applied. sb/st > 0 means the page CAN scroll; chain/scr flags show the
+      # recursive fix state on a station button.
+      - lambda: |-
+          lv_obj_t *pg = id(page_stations)->obj;
+          ESP_LOGD("diag", "SCROLLDBG scrollable=%d sb=%d st=%d page_h=%d grid_h=%d btn1_chain=%d btn1_scr=%d",
+                   (int) lv_obj_has_flag(pg, LV_OBJ_FLAG_SCROLLABLE),
+                   (int) lv_obj_get_scroll_bottom(pg),
+                   (int) lv_obj_get_scroll_top(pg),
+                   (int) lv_obj_get_height(pg),
+                   (int) lv_obj_get_height(id(st_grid)),
+                   (int) lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_SCROLL_CHAIN),
+                   (int) lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_SCROLLABLE));
 
   # ---------------------------------------------------------------------------
   # Play the station selected by the `current_station` global. Routing:

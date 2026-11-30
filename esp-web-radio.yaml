@@ -103,6 +103,20 @@ esphome:
         // LvPageType wraps the actual LVGL screen in its public `obj` member.
         fix_scroll(fix_scroll, id(page_stations)->obj);
         fix_scroll(fix_scroll, id(page_settings)->obj);
+        // Explicitly make both pages scrollable in all directions and log the
+        // child counts so the log confirms this boot pass ran after the widget
+        // tree was built.
+        lv_obj_t *pg_st = id(page_stations)->obj;
+        lv_obj_t *pg_se = id(page_settings)->obj;
+        lv_obj_add_flag(pg_st, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_add_flag(pg_se, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scroll_dir(pg_st, LV_DIR_ALL);
+        lv_obj_set_scroll_dir(pg_se, LV_DIR_ALL);
+        lv_obj_set_scrollbar_mode(pg_st, LV_SCROLLBAR_MODE_AUTO);
+        lv_obj_set_scrollbar_mode(pg_se, LV_SCROLLBAR_MODE_AUTO);
+        ESP_LOGD("diag", "SCROLLFIX st_children=%u se_children=%u",
+                 (unsigned) lv_obj_get_child_count(pg_st),
+                 (unsigned) lv_obj_get_child_count(pg_se));
 
   platformio_options:
     upload_speed: 921600
