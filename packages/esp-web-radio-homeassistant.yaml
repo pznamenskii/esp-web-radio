@@ -37,161 +37,247 @@ time:
           - script.execute: update_clock
 
 text_sensor:
-  # Station stream URLs (HA template sensors, see ha_template_sensors.yaml),
-  # used by the play_station script's HA branch. Slots 5..12 are declared ahead
-  # so play_station can reference them; they stay unknown (has_state()==false)
-  # until matching entities exist. Extending the list only touches
-  # ha_template_sensors.yaml / offline_stations.yaml + the `station_count`
-  # substitution - no changes needed in this file.
+  # Station list source: the single HA trigger-based template sensor
+  # `sensor.ma_radio_favorites` (ha_template_sensors.yaml). It mirrors the
+  # Music Assistant radio favorites and exposes one attribute group per slot:
+  #   station_N_name  -> display name
+  #   station_N_uri   -> MA favorite URI used by play_station
+  #   station_N_image -> human-readable logo key `logo_<slug>.png`
+  # Slots 1..16 are declared ahead; empty attributes keep the slot hidden in
+  # refresh_stations. `limit: 16` in the HA template sensor and
+  # `station_count: 16` in esp-web-radio.yaml must stay in sync.
   - platform: homeassistant
     id: station_1_url
-    entity_id: sensor.radio_station_1_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_1_uri
 
   - platform: homeassistant
     id: station_2_url
-    entity_id: sensor.radio_station_2_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_2_uri
 
   - platform: homeassistant
     id: station_3_url
-    entity_id: sensor.radio_station_3_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_3_uri
 
   - platform: homeassistant
     id: station_4_url
-    entity_id: sensor.radio_station_4_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_4_uri
 
   - platform: homeassistant
     id: station_5_url
-    entity_id: sensor.radio_station_5_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_5_uri
     internal: true
 
   - platform: homeassistant
     id: station_6_url
-    entity_id: sensor.radio_station_6_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_6_uri
     internal: true
 
   - platform: homeassistant
     id: station_7_url
-    entity_id: sensor.radio_station_7_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_7_uri
     internal: true
 
   - platform: homeassistant
     id: station_8_url
-    entity_id: sensor.radio_station_8_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_8_uri
     internal: true
 
   - platform: homeassistant
     id: station_9_url
-    entity_id: sensor.radio_station_9_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_9_uri
     internal: true
 
   - platform: homeassistant
     id: station_10_url
-    entity_id: sensor.radio_station_10_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_10_uri
     internal: true
 
   - platform: homeassistant
     id: station_11_url
-    entity_id: sensor.radio_station_11_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_11_uri
     internal: true
 
   - platform: homeassistant
     id: station_12_url
-    entity_id: sensor.radio_station_12_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_12_uri
+    internal: true
+
+  - platform: homeassistant
+    id: station_13_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_13_uri
+    internal: true
+
+  - platform: homeassistant
+    id: station_14_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_14_uri
+    internal: true
+
+  - platform: homeassistant
+    id: station_15_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_15_uri
+    internal: true
+
+  - platform: homeassistant
+    id: station_16_url
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_16_uri
     internal: true
 
   # Station names -> Stations page slots (st_lbl_N / st_btn_N via the single
-  # refresh_stations script in esp-web-radio-lvgl_ui.yaml). Slots 5..12 are
-  # declared ahead (internal); unknown entities keep the slots hidden.
+  # refresh_stations script in esp-web-radio-lvgl_ui.yaml). Every slot reads
+  # the matching attribute of sensor.ma_radio_favorites; an empty attribute
+  # keeps the slot hidden.
   - platform: homeassistant
     id: station_1_name
-    entity_id: sensor.radio_station_1_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_1_name
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_2_name
-    entity_id: sensor.radio_station_2_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_2_name
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_3_name
-    entity_id: sensor.radio_station_3_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_3_name
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_4_name
-    entity_id: sensor.radio_station_4_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_4_name
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_5_name
-    entity_id: sensor.radio_station_5_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_5_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_6_name
-    entity_id: sensor.radio_station_6_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_6_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_7_name
-    entity_id: sensor.radio_station_7_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_7_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_8_name
-    entity_id: sensor.radio_station_8_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_8_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_9_name
-    entity_id: sensor.radio_station_9_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_9_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_10_name
-    entity_id: sensor.radio_station_10_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_10_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_11_name
-    entity_id: sensor.radio_station_11_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_11_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
   - platform: homeassistant
     id: station_12_name
-    entity_id: sensor.radio_station_12_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_12_name
     internal: true
     on_value:
       - script.execute: refresh_stations
 
-  # Station logos (third parameter of the station set, "Radio Station N Image"
-  # HA sensors): an icon FILE NAME, e.g. "radio/logo-radio-dacha.png". The
-  # logos are statically compiled into the firmware (icons/ folder +
-  # esp-web-radio-station_images.yaml) - no network fetches, no crash surface,
-  # no main-loop stalls. The `logo_mapping` (string -> image) resolves the
-  # reported file name to the compiled image at runtime; an unknown or empty
-  # name HIDES the lvgl.image and keeps the accent-tinted placeholder slot.
+  - platform: homeassistant
+    id: station_13_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_13_name
+    internal: true
+    on_value:
+      - script.execute: refresh_stations
+
+  - platform: homeassistant
+    id: station_14_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_14_name
+    internal: true
+    on_value:
+      - script.execute: refresh_stations
+
+  - platform: homeassistant
+    id: station_15_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_15_name
+    internal: true
+    on_value:
+      - script.execute: refresh_stations
+
+  - platform: homeassistant
+    id: station_16_name
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_16_name
+    internal: true
+    on_value:
+      - script.execute: refresh_stations
+
+  # Station logos: the `station_N_image` attribute is a human-readable icon
+  # key `logo_<slug>.png`, derived by HA from the station name (for example
+  # "Радио Дача" -> logo_radio_dacha.png). The logos are statically compiled
+  # into the firmware (icons/ folder + esp-web-radio-station_images.yaml) -
+  # no network fetches, no crash surface, no main-loop stalls. The
+  # `logo_mapping` (string -> image) resolves the key to the compiled image at
+  # runtime; an unknown or empty key HIDES the lvgl.image and keeps the
+  # accent-tinted placeholder slot.
   - platform: homeassistant
     id: station_1_img
-    entity_id: sensor.radio_station_1_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_1_image
     internal: true
     on_value:
       - if:
@@ -209,7 +295,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_2_img
-    entity_id: sensor.radio_station_2_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_2_image
     internal: true
     on_value:
       - if:
@@ -227,7 +314,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_3_img
-    entity_id: sensor.radio_station_3_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_3_image
     internal: true
     on_value:
       - if:
@@ -245,7 +333,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_4_img
-    entity_id: sensor.radio_station_4_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_4_image
     internal: true
     on_value:
       - if:
@@ -263,7 +352,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_5_img
-    entity_id: sensor.radio_station_5_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_5_image
     internal: true
     on_value:
       - if:
@@ -281,7 +371,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_6_img
-    entity_id: sensor.radio_station_6_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_6_image
     internal: true
     on_value:
       - if:
@@ -299,7 +390,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_7_img
-    entity_id: sensor.radio_station_7_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_7_image
     internal: true
     on_value:
       - if:
@@ -317,7 +409,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_8_img
-    entity_id: sensor.radio_station_8_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_8_image
     internal: true
     on_value:
       - if:
@@ -335,7 +428,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_9_img
-    entity_id: sensor.radio_station_9_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_9_image
     internal: true
     on_value:
       - if:
@@ -353,7 +447,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_10_img
-    entity_id: sensor.radio_station_10_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_10_image
     internal: true
     on_value:
       - if:
@@ -371,7 +466,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_11_img
-    entity_id: sensor.radio_station_11_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_11_image
     internal: true
     on_value:
       - if:
@@ -389,7 +485,8 @@ text_sensor:
 
   - platform: homeassistant
     id: station_12_img
-    entity_id: sensor.radio_station_12_image
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_12_image
     internal: true
     on_value:
       - if:
@@ -404,6 +501,82 @@ text_sensor:
             - lvgl.widget.show: st_logo_pic_12
           else:
             - lvgl.widget.hide: st_logo_pic_12
+
+  - platform: homeassistant
+    id: station_13_img
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_13_image
+    internal: true
+    on_value:
+      - if:
+          condition:
+            lambda: 'return id(logo_mapping).get(x) != nullptr;'
+          then:
+            - lvgl.image.update:
+                id: st_logo_pic_13
+                src:
+                  mapping: logo_mapping
+                  value: !lambda 'return x;'
+            - lvgl.widget.show: st_logo_pic_13
+          else:
+            - lvgl.widget.hide: st_logo_pic_13
+
+  - platform: homeassistant
+    id: station_14_img
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_14_image
+    internal: true
+    on_value:
+      - if:
+          condition:
+            lambda: 'return id(logo_mapping).get(x) != nullptr;'
+          then:
+            - lvgl.image.update:
+                id: st_logo_pic_14
+                src:
+                  mapping: logo_mapping
+                  value: !lambda 'return x;'
+            - lvgl.widget.show: st_logo_pic_14
+          else:
+            - lvgl.widget.hide: st_logo_pic_14
+
+  - platform: homeassistant
+    id: station_15_img
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_15_image
+    internal: true
+    on_value:
+      - if:
+          condition:
+            lambda: 'return id(logo_mapping).get(x) != nullptr;'
+          then:
+            - lvgl.image.update:
+                id: st_logo_pic_15
+                src:
+                  mapping: logo_mapping
+                  value: !lambda 'return x;'
+            - lvgl.widget.show: st_logo_pic_15
+          else:
+            - lvgl.widget.hide: st_logo_pic_15
+
+  - platform: homeassistant
+    id: station_16_img
+    entity_id: sensor.ma_radio_favorites
+    attribute: station_16_image
+    internal: true
+    on_value:
+      - if:
+          condition:
+            lambda: 'return id(logo_mapping).get(x) != nullptr;'
+          then:
+            - lvgl.image.update:
+                id: st_logo_pic_16
+                src:
+                  mapping: logo_mapping
+                  value: !lambda 'return x;'
+            - lvgl.widget.show: st_logo_pic_16
+          else:
+            - lvgl.widget.hide: st_logo_pic_16
 
   # Player state -> play/pause glyph on the central button (also mirrored by
   # the native media_player play-state triggers in esp-web-radio-audio.yaml;
@@ -610,12 +783,29 @@ sensor:
 # esp-web-radio-audio.yaml.
 # ---------------------------------------------------------------------------
 globals:
-  # Current radio station (1..station_count); cycled by mp_btn_prev/next and
-  # set by the Stations page slots; read by the play_station script.
+  # Current radio station slot (1..station_total); cycled by mp_btn_prev/next
+  # and set by the Stations page slots; read by the play_station script.
   - id: current_station
     type: int
     restore_value: no
     initial_value: "1"
+  # Number of visible station slots, recomputed by refresh_stations from the
+  # actual MA favorites (or the offline list). Prev/next cycle within this
+  # value; 0 means "no stations available".
+  - id: station_total
+    type: int
+    restore_value: no
+    initial_value: "0"
+  # Per-invocation playback selection, resolved once by play_station so the
+  # play command and the title update share the same URL/name.
+  - id: selected_url
+    type: std::string
+    restore_value: no
+    initial_value: '""'
+  - id: selected_name
+    type: std::string
+    restore_value: no
+    initial_value: '""'
   # True while a Home Assistant client is connected; selects `esptime` for the
   # title-bar clock (see `update_clock` script).
   - id: ha_connected

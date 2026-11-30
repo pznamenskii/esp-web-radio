@@ -11,9 +11,11 @@ substitutions:
   ap_password: !secret ap_password  # fallback AP password - WIFI: QR + wifi.ap.password below
   ap_password_display: !secret ap_password   # shown on the AP setup page
   ap_url: "http://192.168.4.1"      # fallback AP URL - text on the AP setup page
-  station_count: 12                 # station presets (1..N); raise when more are declared.
-                                    # Offline (no-HA) fallback only covers 1..4: slots
-                                    # 5..12 fall back to offline station 4 in play_station.
+  station_count: 16                 # maximum station slots (1..16). The actual list
+                                    # comes from MA favorites (limit: 16 in
+                                    # ha_template_sensors.yaml - keep in sync).
+                                    # Offline (no-HA) fallback only covers slots 1..4;
+                                    # slots 5..16 stay hidden while HA is offline.
   # Music Assistant mirror of the device player. Created by the music_assistant
   # integration when the player provider "Home Assistant Media Players" is
   # configured in MA (see README "Music Assistant"). Find the real entity_id in

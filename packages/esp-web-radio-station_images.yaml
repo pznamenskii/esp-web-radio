@@ -1,13 +1,18 @@
 # ==============================================================================
 # station_images.yaml - station logos, statically compiled into the firmware
 #
-# Replaces the former online_image download pipeline. Rationale: two
-# abort-crashes (2026-10-08/09: TLS certificate verification abort + a script
-# restart storm) and, once those were fixed, 0.5-0.7 s main-loop stalls per
-# HTTPS fetch - online_image/http_request download IN the ESPHome loop task,
-# so every fetch froze the UI/visualizer. Downloads cannot be isolated from
-# YAML. Decision: logos are now build-time static assets - zero network code,
-# zero crash surface, zero stalls.
+# Logos are build-time static assets: zero network code, zero crash surface,
+# zero main-loop stalls. They are named by STATION, not by slot number:
+#
+#   logo_<slug>.png      slug = HA slugify(station name)  (underscore default)
+#   e.g. "Радио Дача" -> logo_radio_dacha.png
+#
+# The HA trigger-based template sensor `sensor.ma_radio_favorites`
+# (ha_template_sensors.yaml) exposes `station_N_image` as exactly that key.
+# ESPHome binds the station_N_img text sensors to the attribute
+# (packages/esp-web-radio-homeassistant.yaml), and the `logo_mapping` below
+# resolves the key to a compiled image at runtime. An unknown/empty key hides
+# the lvgl.image and keeps the accent-tinted placeholder slot.
 #
 # How it works:
 #   - The PNGs live in the repo `icons/` folder and are resized to 40x40 at
@@ -16,15 +21,16 @@
 #     directory and the package directory: this repo can sit either at the
 #     config root (local build) or in a subdirectory like
 #     /config/esphome/esp-web-radio/ (HA ESPHome Device Builder).
-#   - The HA "Radio Station N Image" sensors (ha_template_sensors.yaml) report
-#     an icon FILE NAME, e.g. "radio/logo-radio-dacha.png".
-#   - The `logo_mapping` (string -> image) resolves that name to the compiled
-#     image at runtime (see the station_N_img sensors in
-#     esp-web-radio-homeassistant.yaml); an unknown/empty name hides the
-#     lvgl.image and keeps the accent-tinted placeholder slot.
-#
-# To change a logo: replace the file in icons/ (keep the name), update the HA
-# sensor if renamed - and reflash. Logos are static by design.
+#   - The station name -> logo key convention is `logo_<slug>.png`; keep the
+#     `icons/` file name, the mapping key and HA's `slugify` output identical.
+#     HA's `slugify` uses underscores by default ("Радио Дача" -> radio_dacha).
+#   - To add a logo for a new favorite: add icons/logo_<slug>.png (40x40),
+#     add an `image:` entry below, add the same key to `logo_mapping`, and
+#     reflash. Slots 13..16 have no dedicated compiled image yet, so they use
+#     station_img_1 as their initial src until a mapped logo arrives.
+#   - The optional tools/sync_ma_favorites.py helper can fetch the current MA
+#     favorites, download/resize their artwork to logo_<slug>.png and
+#     regenerate this mapping block. A rebuild/reflash is still required.
 # ==============================================================================
 
 mapping:
@@ -32,99 +38,100 @@ mapping:
     from: string
     to: image
     entries:
-      "radio/logo-radio-dacha.png": station_img_1
-      "radio/logo-radio-vanya.png": station_img_2
-      "radio/logo-nashe-radio.png": station_img_3
-      "radio/logo-rock-fm.png": station_img_4
-      "radio/logo-avtoradio.png": station_img_5
-      "radio/logo-dorozhnoe-radio.png": station_img_6
-      "radio/logo-maximum.png": station_img_7
-      "radio/logo-dfm.png": station_img_8
-      "radio/logo-radio-nrj.png": station_img_9
-      "radio/logo-russkoe-radio.png": station_img_10
-      "radio/logo-radio-ultra.png": station_img_11
-      "radio/logo-comedy-radio.png": station_img_12
+      # ── Current MA radio favorites (station-name slugs) ──
+      "logo_radio_dacha.png": station_img_1          # Радио Дача
+      "logo_radio_vanya.png": station_img_2          # Радио Ваня
+      "logo_nashe_radio.png": station_img_3          # Наше Радио
+      "logo_rock_fm.png": station_img_4              # Rock FM
+      "logo_avtoradio.png": station_img_5            # Авторадио
+      "logo_dorozhnoe_radio.png": station_img_6      # Дорожное Радио
+      "logo_radio_maximum.png": station_img_7        # Радио Maximum
+      "logo_dfm.png": station_img_8                  # DFM
+      "logo_nrj.png": station_img_9                  # NRJ
+      "logo_russkoe_radio.png": station_img_10       # Русское Радио
+      "logo_ultra.png": station_img_11               # Ultra
+      "logo_comedy_radio.png": station_img_12        # Comedy Radio
 
 image:
   - platform: file
-    file: ../icons/logo-radio-dacha.png
+    file: ../icons/logo_radio_dacha.png
     id: station_img_1
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-radio-vanya.png
+    file: ../icons/logo_radio_vanya.png
     id: station_img_2
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-nashe-radio.png
+    file: ../icons/logo_nashe_radio.png
     id: station_img_3
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-rock-fm.png
+    file: ../icons/logo_rock_fm.png
     id: station_img_4
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-avtoradio.png
+    file: ../icons/logo_avtoradio.png
     id: station_img_5
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-dorozhnoe-radio.png
+    file: ../icons/logo_dorozhnoe_radio.png
     id: station_img_6
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-maximum.png
+    file: ../icons/logo_radio_maximum.png
     id: station_img_7
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-dfm.png
+    file: ../icons/logo_dfm.png
     id: station_img_8
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-radio-nrj.png
+    file: ../icons/logo_nrj.png
     id: station_img_9
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-russkoe-radio.png
+    file: ../icons/logo_russkoe_radio.png
     id: station_img_10
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-radio-ultra.png
+    file: ../icons/logo_ultra.png
     id: station_img_11
     type: rgb565
     transparency: alpha_channel
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo-comedy-radio.png
+    file: ../icons/logo_comedy_radio.png
     id: station_img_12
     type: rgb565
     transparency: alpha_channel

@@ -30,7 +30,7 @@ ESP32-S3 WiFi internet radio with a 480×320 LVGL touchscreen UI, I2S output to 
   - **Live audio spectrum visualizer** — while playing, the `mp_visualizer` strip animates 16 FFT bands (accent-colored bars) fed by the custom `spectrum_tap` speaker that taps the PCM between the mixer and the I2S DAC (see [Audio visualizer](#audio-visualizer)); the strip (and bars) hide on pause/idle with it
   - Progress bar plus elapsed (`mm:ss`) and total (`mm:ss`) time labels — the whole cluster hides while its data is absent (elapsed needs a media position; total and the bar need a media duration; `on_idle` re-hides everything when the player stops)
   - Transport controls: station prev/next, play/pause, mute (-/+ with a popup slider)
-- **Stations page** — a second LVGL page listing every available station as a button: a dynamic 2×6 grid (up to 12 slots) filled from the HA station-name sensors while the API is connected, or from the hardcoded offline list when it is not. Empty slots hide automatically; a vertical scrollbar appears once more than 8 stations are active; pressing a station plays it and returns to Now Playing.
+- **Stations page** — a second LVGL page listing every available station as a button: a dynamic 2×8 grid (up to 16 slots) filled automatically from the MA radio favorites (`sensor.ma_radio_favorites` attributes) while the API is connected, or from the hardcoded offline list when it is not. Empty slots hide automatically; a vertical scrollbar appears once more than 8 stations are active; pressing a station plays it and returns to Now Playing.
 - **Info/Settings page** — the third swipeable LVGL page with device info + settings: **WiFi signal level** (signal-strength icon `wifi_25/50/75/100` picked by RSSI thresholds −50/−65/−78 dBm plus a numeric dBm label; driven by the local `wifi_signal` sensor, which measures the ESP32 radio itself — so it also works in wifi-only/no-HA mode), **uptime** (`uptime` + `uptime_human`, formatted days/hours/minutes), **editable startup volume** (a persisted `startup_volume` global shown as a percentage; tapping the row opens a popup slider that stores the value, applies it to the player immediately for audible feedback, and is re-applied at boot as the boot volume — overriding the component-restored live volume), **visualizer toggle** (an LVGL switch bound to the persisted `visualizer_enabled` global that gates the Now Playing spectrum strip: while off the strip never shows even during playback and the animation driver does no work — the FFT/speaker tap keeps running, only the strip + animation are gated), and **last reset reason** (the `debug.reset_reason` text sensor — power-on/software/watchdog/brownout etc.; the reason survives software reboots, so it names what ended the previous session; the row shows only while the sensor has a state). The page scrolls vertically once the 5 rows exceed the viewport (Stations-page scrollbar pattern). Row icons come from `menu24` (cogs, wifi-strength, volume-high, restart) plus one new 24 px glyph `mdi-equalizer` for the visualizer row — negligible flash cost.
 - **No-HA local stations** — with WiFi up but the Home Assistant API unreachable, the Stations page falls back to the built-in list in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml) and playback goes straight to the direct stream URL via the local media player. When HA reconnects, station names and playback routing switch back to Home Assistant automatically.
 - **Home Assistant integration** — encrypted native API; the player, DAC mute switch, and media info are exposed automatically. A status indicator in the top layer (`lbl_hastatus`, `mdi-home-assistant` glyph) appears when a Home Assistant client connects and disappears on disconnect.
@@ -133,15 +133,19 @@ esp-web-radio/
 │                                          #   debug diagnostics (reset reason, heap/
 │                                          #   PSRAM sensors, BOOT/heartbeat logs),
 │                                          #   globals, on_boot
-├── ha_template_sensors.yaml               # Home Assistant-side template sensors defining
-│                                          #   4 station presets (Name + MA favorite URI,
-│                                          #   library://radio/<uuid>) — import into HA,
-│                                          #   consumed via the native API
+├── ha_template_sensors.yaml               # Home Assistant trigger-based template sensor that
+│                                          #   mirrors the MA radio favorites (name/URI/logo
+│                                          #   key per slot) — import into HA, consumed via
+│                                          #   the native API
 ├── offline_stations.yaml                  # HA-side template sensors for the same 4 stations
 │                                          #   with DIRECT stream URLs — the no-HA fallback
 │                                          #   list; mirrored device-side in
 │                                          #   packages/esp-web-radio-offline_stations.yaml
 ├── TODO.md                                # Roadmap — canonical checklist (completed vs remaining)
+├── tools/
+│   └── sync_ma_favorites.py               # Optional build-time helper: fetch MA favorites,
+│                                          #   download/resize 40x40 icons, regenerate the
+│                                          #   static logo mapping
 │
 ├── designer/
 │   └── lvgl_designer_NowPlaying.yaml      # ARCHIVED origin of the Now Playing page (LVGL
@@ -280,9 +284,9 @@ Three swipeable pages (480×320 landscape, LVGL `rotation: 90`), declared under 
 
 [`packages/esp-web-radio-page_stations.yaml`](packages/esp-web-radio-page_stations.yaml) defines `page_stations`, reachable by a right swipe (or any next-page action):
 
-- Dynamic 2×6 button grid (12 slots `st_btn_1`..`st_btn_12`). The `refresh_stations` script fills each slot's label from the HA `station_N_name` sensors while the API is connected, otherwise from the hardcoded `offline_station_N_name` substitutions in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml).
-- Empty slots stay hidden and the grid height is set to the number of visible rows × 56 px, so a vertical scrollbar appears automatically once more than 8 stations are active.
-- Pressing a station runs the `play_station` script: while connected, playback is routed through Home Assistant to the Music Assistant mirror (`${ma_player_entity}`) using the MA favorite URI from the HA template sensors (`library://radio/<uuid>`, playable only via HA/MA — see [Music Assistant](#music-assistant)); in no-HA mode it uses the native `media_player.play_media` action with the direct offline URL; the page then returns to Now Playing.
+- Dynamic 2×8 button grid (16 slots `st_btn_1`..`st_btn_16`). The `refresh_stations` script fills each slot's label from the `station_N_name` attributes of `sensor.ma_radio_favorites` while the API is connected, otherwise from the hardcoded `offline_station_N_name` substitutions in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml). Empty slots stay hidden, so the list follows the MA favorites automatically.
+- The grid height is set to the number of visible rows × 56 px, so a vertical scrollbar appears automatically once more than 8 stations are active; `station_total` (the visible-slot count) is recomputed at the same time and bounds the prev/next cycling.
+- Pressing a station runs the `play_station` script: while connected, playback is routed through Home Assistant to the Music Assistant mirror (`${ma_player_entity}`) using the selected `station_N_uri` attribute (`library://radio/<id>`, playable only via HA/MA — see [Music Assistant](#music-assistant)); in no-HA mode it uses the native `media_player.play_media` action with the direct offline URL; an empty URI skips playback with a warning instead of sending an empty command; the page then returns to Now Playing.
 
 #### Info/Settings page (`page_settings`)
 
@@ -377,8 +381,8 @@ Driven by [`packages/esp-web-radio-homeassistant.yaml`](packages/esp-web-radio-h
 | `settings_vol_slider` / `settings_lbl_vol_value` | slider / label | `startup_volume` global — on release: store + native `volume_set` (audible feedback; `on_volume` keeps the Now Playing popup in sync) | UI → native/global |
 | `settings_lbl_reset_reason` | label | `reset_reason` debug text sensor (last reset reason) via `refresh_settings_info`; row `settings_row_reset` shown only while the sensor has a state | native → UI |
 | `mp_btn_play` | button | toggles play/pause via HA when connected (`player_playing` decides which); ignored offline | UI → HA |
-| `mp_btn_prev` | button | previous station (wrap `${station_count}` → 1) via `play_station` | UI → playback |
-| `mp_btn_next` | button | next station (wrap 1 → `${station_count}`) via `play_station` | UI → playback |
+| `mp_btn_prev` | button | previous station (wrap `station_total` → 1) via `play_station` | UI → playback |
+| `mp_btn_next` | button | next station (wrap 1 → `station_total`) via `play_station` | UI → playback |
 | `mp_btn_mute` | button | native mute action (toggle); `on_mute`/`on_unmute` do glyph color, `dac_mute` hardware mute, guarded HA push | UI → native |
 | `volume_slider` | slider | native set-volume action (`x / 100.0`) on release | UI → native |
 
@@ -399,12 +403,13 @@ sensors were removed. See
 
 ### Station selection & playback routing
 
-A `globals` entry `current_station` (int, initial `1`, no restore) tracks the active preset; the `${station_count}` substitution (default `4`) is the wrap modulus. All playback — the Now Playing prev/next buttons, the play/pause toggle, and every Stations-page button — funnels through the `play_station` script, which picks the URL source by mode:
+A `globals` entry `current_station` (int, initial `1`, no restore) tracks the active slot; `station_total` (the number of visible slots, recomputed by `refresh_stations`) is the wrap modulus, so prev/next never select a hidden slot. All playback — the Now Playing prev/next buttons, the play/pause toggle, and every Stations-page button — funnels through the `play_station` script, which resolves `selected_url` / `selected_name` once and then picks the source by mode:
 
-- **HA connected** — `homeassistant.action: media_player.play_media` against the Music Assistant mirror (`${ma_player_entity}`) with `station_1_url` … `station_4_url` (the HA template sensors now carry MA favorite URIs `library://radio/<uuid>`, resolved by HA/MA) and `media_content_type: "music"`.
+- **HA connected** — `homeassistant.action: media_player.play_media` against the Music Assistant mirror (`${ma_player_entity}`) with the selected `station_N_uri` attribute (`library://radio/<id>`, resolved by HA/MA) and `media_content_type: "music"`.
 - **no-HA (wifi_only)** — the native `media_player.play_media` action with the direct `offline_station_1_url` … `offline_station_4_url` values, and `mp_station_title` is filled from the offline station name.
+- **Empty selection** — if the selected URI is empty (favorites not loaded yet, slot removed), the script logs a warning and skips the play command instead of sending an empty `media_content_id`.
 
-The station name sensors (`station_1_name` … `station_12_name`) feed the Stations page through the `refresh_stations` script (also re-run on boot, WiFi connect, and HA API connect/disconnect); slots 5–12 are declared but stay hidden until matching entities exist in Home Assistant.
+The `station_1_name` … `station_16_name` attribute sensors feed the Stations page through the `refresh_stations` script (also re-run on boot, WiFi connect, and HA API connect/disconnect). While HA is connected, empty names hide their slot; the offline list is used only when HA is disconnected (slots 1–4), and slots 5–16 stay hidden.
 
 ---
 
@@ -428,36 +433,49 @@ mixer → spectrum_tap → I2S) is unchanged. The offline/no-HA path is untouche
 2. In MA UI add the player provider **"Home Assistant Media Players"** and select
    `media_player.esp_media_player`.
 3. Add the **Radio Browser** music source.
-4. Create **favorites** for the stations (Radio Browser → add to library).
+4. Create **favorites** for the stations (Radio Browser → add to library). The
+   device list follows these favorites automatically — no per-station ESPHome
+   edits are needed.
 5. Find the **MA mirror entity_id** (HA → Settings → Devices & services → Music
    Assistant → `media_player.*` entities) and write it into `ma_player_entity` in
-   [`esp-web-radio.yaml`](esp-web-radio.yaml) — the default is
-   `media_player.esp_media_player`, i.e. the old direct behavior, until switched.
-6. Find the **favorite URIs** (HA Logbook after the first playback via MA UI, or
-   the `music_assistant.search` service) and write them into
-   [`ha_template_sensors.yaml`](ha_template_sensors.yaml); re-import the file in HA.
+   [`esp-web-radio.yaml`](esp-web-radio.yaml) — use the MA mirror (e.g.
+   `media_player.esp_radio_ma`), not the raw ESPHome player, for playback
+   through MA.
+6. Import [`ha_template_sensors.yaml`](ha_template_sensors.yaml) into HA **as a
+   package**, because it now contains top-level `template:` and `script:` keys:
 
-### Station → URI mapping
+   ```yaml
+   homeassistant:
+     packages:
+       ma_favorites: !include ha_template_sensors.yaml
+   ```
 
-Values live in [`ha_template_sensors.yaml`](ha_template_sensors.yaml); `station_count`
-in [`esp-web-radio.yaml`](esp-web-radio.yaml) is `12` (offline fallback still covers only
-slots 1–4). The numeric library IDs below are the MA favorite IDs captured so far —
-verify each via the HA Logbook / `music_assistant.search` after setup:
+   Remove the old `sensor: !include ha_template_sensors.yaml` line (the file is
+   no longer a `sensor:` list). It defines `sensor.ma_radio_favorites`, which
+   polls `music_assistant.get_library` (`media_type: radio`, `favorite: true`,
+   `limit: 16`, `order_by: name`) every 60 s and exposes
+   `station_1..16_name/uri/image` attributes. The `config_entry_id` is resolved
+   from `media_player.esp_radio_ma`; if that entity differs in your setup,
+   change it in the file (or hardcode the literal MA config-entry ID).
 
-| # | Station | URI |
-|---|---|---|
-| 1 | Радио Дача | `library://radio/1` |
-| 2 | Радио Ваня | `library://radio/6` |
-| 3 | Наше Радио | `library://radio/2` |
-| 4 | Rock FM | `library://radio/8` |
-| 5 | Авторадио | `library://radio/16` |
-| 6 | Дорожное Радио | `library://radio/13` |
-| 7 | Радио Maximum | `library://radio/10` |
-| 8 | DFM | `library://radio/14` |
-| 9 | NRJ | `library://radio/12` |
-| 10 | Русское Радио | `library://radio/15` |
-| 11 | Ultra | `library://radio/17` |
-| 12 | Retro FM | `library://radio/9` |
+### Station list (automatic)
+
+There is no per-station mapping to edit. [`ha_template_sensors.yaml`](ha_template_sensors.yaml)
+defines one trigger-based template sensor, `sensor.ma_radio_favorites`, which:
+
+- calls `music_assistant.get_library` with `media_type: radio`, `favorite: true`,
+  `limit: 16`, `order_by: name`;
+- polls every 60 s, refreshes on HA start and on the `ma_favorites_refresh`
+  event (the device calls `script.ma_favorites_refresh` after the API connects);
+- exposes `count` and `station_1..16_name`, `station_1..16_uri`,
+  `station_1..16_image` attributes;
+- keeps the last good list if MA is restarting/unavailable.
+
+Add, remove or rename a favorite in MA and the device list follows within a
+minute (or immediately after the refresh event). `station_count: 16` in
+[`esp-web-radio.yaml`](esp-web-radio.yaml) is the maximum number of slots;
+favorites beyond the first 16 by name are not shown. The offline fallback still
+covers only slots 1–4.
 
 ### Codec
 
@@ -502,14 +520,15 @@ Full migration plan (rollout order, validation checklist, rollback): see
 
 ## Station logos & artwork
 
-Each Stations-page button carries a **logo slot** (`st_logo_1..12`, 40×40
+Each Stations-page button carries a **logo slot** (`st_logo_1..16`, 40×40
 accent-tinted rounded rect) whose child is an `lvgl.image` fed by **statically
 compiled images** — 12 entries live in
 [`packages/esp-web-radio-station_images.yaml`](packages/esp-web-radio-station_images.yaml)
 (`station_img_1..12`: PNG from the repo `icons/` folder, `resize: 40x40` at
 build time, RGB565 + alpha ≈ 4.8 KB each, flash-resident). Until a logo is
 resolved, the tinted slot itself is the placeholder; PNG transparency
-composites over it.
+composites over it. Slots 13–16 have no dedicated compiled image yet and use
+`station_img_1` as their initial `src` until a mapped logo arrives.
 
 **Why static:** the former `online_image` download pipeline caused two
 abort-crashes (TLS certificate-verification abort against an IP-based
@@ -518,22 +537,29 @@ main-loop stalls per HTTPS fetch — `http_request`/`online_image` download in
 the ESPHome loop task, so every fetch froze the UI and the visualizer. Static
 assets remove the entire network path: no crash surface, no stalls, no TLS.
 
-**How logos are resolved** — the third station parameter in
-[`ha_template_sensors.yaml`](ha_template_sensors.yaml), `Radio Station N
-Image`, holds the **icon file name** exactly as shipped in `icons/` (e.g.
-`radio/logo-radio-dacha.png`). At runtime the `logo_mapping` (`mapping:`
-string → image in
+**Logo keys are station-name based, not numeric.** The HA sensor derives
+`station_N_image` from the favorite name:
+
+```
+"Радио Дача" -> logo_radio_dacha.png
+```
+
+At runtime the `logo_mapping` (`mapping:` string → image in
 [`packages/esp-web-radio-station_images.yaml`](packages/esp-web-radio-station_images.yaml))
-resolves that name to the compiled image (the `station_N_img` HA-text-sensor
+resolves that key to the compiled image (the `station_N_img` HA-text-sensor
 handlers in [`packages/esp-web-radio-homeassistant.yaml`](packages/esp-web-radio-homeassistant.yaml)
 call `lvgl.image.update` with `src: {mapping: logo_mapping, value: <sensor
-value>}`). An unknown/empty name **hides** the image and keeps the tinted
-placeholder. Nothing is downloaded — the name is matched against the mapping.
+value>}`). An unknown/empty key **hides** the image and keeps the tinted
+placeholder. Nothing is downloaded — the key is matched against the mapping.
 
-To change a logo: replace the file in `icons/` (keep the name, keep the
-`mapping:` entry and the HA sensor in sync) and reflash — logos are static by
-design. Watch out for double extensions (`logo-maximum.png.png` matches
-nothing).
+To add/change a logo: put a 40×40 PNG in `icons/` named
+`logo_<slug>.png`, add the same key to `logo_mapping` and an `image:` entry,
+then reflash. Keep the slug consistent with HA's `slugify` of the station name
+(verify with `{{ 'Радио Дача' | slugify }}` in Developer Tools → Template).
+Renaming a station in MA changes its slug, so rename the icon/mapping key too.
+The optional [`tools/sync_ma_favorites.py`](tools/sync_ma_favorites.py) helper
+can fetch the current favorites, download/resize their artwork and regenerate
+the mapping block; a rebuild/reflash is still required.
 
 Notes: 12 compiled logos cost ≈ 58 KB flash (40×40 RGB565A8 ≈ 4.8 KB each).
 MA's local artwork endpoint (`media_image_url`, already wired for the Now
@@ -549,7 +575,7 @@ The title-bar clock (`lbl_time` in the LVGL `top_layer`) is fed by two time sour
 
 | Device mode | Condition | Clock source | Stations list / playback |
 |---|---|---|---|
-| **online** | HA API connected (`ha_connected`) | `esptime` — `platform: homeassistant` | HA station names; playback via the MA mirror (`library://` favorite URIs) |
+| **online** | HA API connected (`ha_connected`) | `esptime` — `platform: homeassistant` | MA radio favorites (`sensor.ma_radio_favorites` attributes); playback via the MA mirror (`library://` favorite URIs) |
 | **wifi_only** | WiFi up, no HA API (`wifi_connected`) | `wifi_time` — `platform: sntp` (NTP-maintained local clock) | offline list (`offline_station_N_*`); native direct-URL playback |
 | **offline** | no WiFi (`wifi_connected == false`) | none — `lbl_time` hidden | AP setup page shown; no station list |
 

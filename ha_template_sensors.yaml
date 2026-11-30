@@ -1,100 +1,137 @@
-- sensor:
-#список радиостанций
-# ── Music Assistant миграция ──────────────────────────────────────────────
-# URL-сенсоры теперь несут MA favorite-URI вида  library://radio/<favorite_uuid>
-# вместо media-source://radio_browser/<uuid>. Действует ТОЛЬКО при
-# ma_player_entity = MA-зеркало (см. README "Music Assistant") и при
-# установленном аддоне Music Assistant + интеграции music_assistant в HA.
+# ==============================================================================
+# ha_template_sensors.yaml - Music Assistant radio favorites -> ESPHome
 #
-# Как получить реальные UUID favorites:
-#   1) В MA UI (Music Assistant): Providers -> Radio Browser, найдите станцию и
-#      добавьте в избранное (звёздочка / Library -> Favorites).
-#   2) Проиграйте favorite через MA UI на любом плеере, затем в HA откройте
-#      Настройки -> Журнал (Logbook) и найдите запись media_player.play_media:
-#      в поле media_content_id будет ТОЧНЫЙ URI вида library://radio/<uuid>.
-#   3) Либо в HA: Разработчик -> Сервисы -> music_assistant.search, параметры
-#      query = имя станции, searchType = radio; в ответе будет поле uri.
-# После правки заново импортируйте файл в HA (Настройки -> Устройства и службы
-# -> Импорт элементов / или замените существующие шаблонные сенсоры).
-# ──────────────────────────────────────────────────────────────────────────
-  # ── Station images (static logos) ──────────────────────────────────────────
-  # Third parameter per station: the ICON FILE NAME as shipped in the repo
-  # `icons/` folder (see packages/esp-web-radio-station_images.yaml). The name
-  # is matched at runtime against the `logo_mapping` (string -> image); the
-  # logos are compiled into the firmware - the device never downloads
-  # anything. Keep the names in sync with the mapping entries; an unknown
-  # name keeps the tinted placeholder slot. NOTE: the file extension must be
-  # exact - "logo-maximum.png.png" (double .png) matches nothing.
-  # ──────────────────────────────────────────────────────────────────────────
-  - name: "Radio Station 1 Name"
-    state: "Радио Дача"
-  - name: "Radio Station 1 URL"
-    state: "library://radio/1"
-  - name: "Radio Station 1 Image"
-    state: "radio/logo-radio-dacha.png"
-  - name: "Radio Station 2 Name"
-    state: "Радио Ваня"
-  - name: "Radio Station 2 URL"
-    state: "library://radio/6"
-  - name: "Radio Station 2 Image"
-    state: "radio/logo-radio-vanya.png"    
-  - name: "Radio Station 3 Name"
-    state: "Наше Радио"
-  - name: "Radio Station 3 URL"
-    state: "library://radio/2"
-  - name: "Radio Station 3 Image"
-    state: "radio/logo-nashe-radio.png"
-  - name: "Radio Station 4 Name"
-    state: "Rock FM"
-  - name: "Radio Station 4 URL"
-    state: "library://radio/8"
-  - name: "Radio Station 4 Image"
-    state: "radio/logo-rock-fm.png"
-  - name: "Radio Station 5 Name"
-    state: "Авторадио"
-  - name: "Radio Station 5 URL"
-    state: "library://radio/16"
-  - name: "Radio Station 5 Image"
-    state: "radio/logo-avtoradio.png"
-  - name: "Radio Station 6 Name"
-    state: "Дорожное Радио"
-  - name: "Radio Station 6 URL"
-    state: "library://radio/13"
-  - name: "Radio Station 6 Image"
-    state: "radio/logo-dorozhnoe-radio.png"
-  - name: "Radio Station 7 Name"
-    state: "Радио Maximum"
-  - name: "Radio Station 7 URL"
-    state: "library://radio/10"
-  - name: "Radio Station 7 Image"
-    state: "radio/logo-maximum.png"
-  - name: "Radio Station 8 Name"
-    state: "DFM"
-  - name: "Radio Station 8 URL"
-    state: "library://radio/14"
-  - name: "Radio Station 8 Image"
-    state: "radio/logo-dfm.png"
-  - name: "Radio Station 9 Name"
-    state: "NRJ"
-  - name: "Radio Station 9 URL"
-    state: "library://radio/12"
-  - name: "Radio Station 9 Image"
-    state: "radio/logo-radio-nrj.png"
-  - name: "Radio Station 10 Name"
-    state: "Русское Радио"
-  - name: "Radio Station 10 URL"
-    state: "library://radio/15"
-  - name: "Radio Station 10 Image"
-    state: "radio/logo-russkoe-radio.png"
-  - name: "Radio Station 11 Name"
-    state: "Ultra"
-  - name: "Radio Station 11 URL"
-    state: "library://radio/17"
-  - name: "Radio Station 11 Image"
-    state: "radio/logo-radio-ultra.png"
-  - name: "Radio Station 12 Name"
-    state: "Comedy Radio"
-  - name: "Radio Station 12 URL"
-    state: "library://radio/18"
-  - name: "Radio Station 12 Image"
-    state: "radio/logo-comedy-radio.png"
+# Import this file into Home Assistant AS A PACKAGE, because it contains
+# top-level `template:` and `script:` keys:
+#
+#   homeassistant:
+#     packages:
+#       ma_favorites: !include ha_template_sensors.yaml
+#
+# Remove the old `sensor: !include ha_template_sensors.yaml` line - this file
+# is no longer a `sensor:` list. It replaces the former 36 static
+# "Radio Station N Name/URL/Image" template sensors with ONE trigger-based
+# template sensor that mirrors the Music Assistant radio favorites:
+#
+#   sensor.ma_radio_favorites
+#     state: number of favorites (0..16)
+#     attributes:
+#       count
+#       station_1_name   ... station_16_name    display name
+#       station_1_uri    ... station_16_uri     MA favorite URI (library://radio/<id>)
+#       station_1_image  ... station_16_image   logo key: logo_<slug>.png
+#
+# The ESPHome side binds its station_N_name / station_N_url / station_N_img
+# text sensors to these attributes (packages/esp-web-radio-homeassistant.yaml),
+# so adding/removing a favorite in MA is reflected on the device without
+# editing ESPHome YAML.
+#
+# Logo keys are derived from the station name, not from numeric IDs:
+#   "Радио Дача" -> logo_radio_dacha.png   (HA slugify default: underscores)
+# The matching PNG lives in the repo `icons/` folder and is mapped in
+# packages/esp-web-radio-station_images.yaml. An unknown slug simply keeps the
+# tinted placeholder on the device.
+#
+# Refresh model: MA does not push library changes to HA, so this sensor polls
+# every 60 s. It also refreshes on HA start and on the `ma_favorites_refresh`
+# event. The device calls `script.ma_favorites_refresh` after the HA API
+# connects (see packages/esp-web-radio-lvgl_ui.yaml).
+#
+# `limit: 16` must stay in sync with `station_count: 16` in esp-web-radio.yaml
+# and with the number of LVGL slots on the Stations page. If MA has more than
+# 16 radio favorites, only the first 16 by name are exposed.
+#
+# `config_entry_id` is resolved from the MA mirror entity of this device. If
+# the helper is unavailable in your HA version, replace the template with the
+# literal Music Assistant config-entry ID (Settings -> Devices & services ->
+# Music Assistant; the ID is also in .storage/core.config_entries).
+# ==============================================================================
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: ma_favorites_refresh
+    actions:
+      - action: music_assistant.get_library
+        data:
+          config_entry_id: "{{ config_entry_id('media_player.esp_radio_ma') }}"
+          media_type: radio
+          favorite: true
+          limit: 16
+          order_by: name
+        response_variable: favorites
+        continue_on_error: true
+    conditions:
+      # Keep the last good list if MA is restarting/unavailable. An empty list
+      # is still a valid result (all favorites removed), so only require that
+      # the action actually returned an items array.
+      - condition: template
+        value_template: "{{ favorites is defined and favorites.get('items') is not none }}"
+    sensor:
+      - name: "MA Radio Favorites"
+        unique_id: ma_radio_favorites
+        default_entity_id: sensor.ma_radio_favorites
+        state: "{{ favorites['items'] | count }}"
+        attributes:
+          count: "{{ favorites['items'] | count }}"
+          station_1_name: "{{ favorites['items'][0]['name'] if favorites['items'] | count > 0 else '' }}"
+          station_1_uri: "{{ favorites['items'][0]['uri'] if favorites['items'] | count > 0 else '' }}"
+          station_1_image: "{{ 'logo_' ~ (favorites['items'][0]['name'] | slugify) ~ '.png' if favorites['items'] | count > 0 else '' }}"
+          station_2_name: "{{ favorites['items'][1]['name'] if favorites['items'] | count > 1 else '' }}"
+          station_2_uri: "{{ favorites['items'][1]['uri'] if favorites['items'] | count > 1 else '' }}"
+          station_2_image: "{{ 'logo_' ~ (favorites['items'][1]['name'] | slugify) ~ '.png' if favorites['items'] | count > 1 else '' }}"
+          station_3_name: "{{ favorites['items'][2]['name'] if favorites['items'] | count > 2 else '' }}"
+          station_3_uri: "{{ favorites['items'][2]['uri'] if favorites['items'] | count > 2 else '' }}"
+          station_3_image: "{{ 'logo_' ~ (favorites['items'][2]['name'] | slugify) ~ '.png' if favorites['items'] | count > 2 else '' }}"
+          station_4_name: "{{ favorites['items'][3]['name'] if favorites['items'] | count > 3 else '' }}"
+          station_4_uri: "{{ favorites['items'][3]['uri'] if favorites['items'] | count > 3 else '' }}"
+          station_4_image: "{{ 'logo_' ~ (favorites['items'][3]['name'] | slugify) ~ '.png' if favorites['items'] | count > 3 else '' }}"
+          station_5_name: "{{ favorites['items'][4]['name'] if favorites['items'] | count > 4 else '' }}"
+          station_5_uri: "{{ favorites['items'][4]['uri'] if favorites['items'] | count > 4 else '' }}"
+          station_5_image: "{{ 'logo_' ~ (favorites['items'][4]['name'] | slugify) ~ '.png' if favorites['items'] | count > 4 else '' }}"
+          station_6_name: "{{ favorites['items'][5]['name'] if favorites['items'] | count > 5 else '' }}"
+          station_6_uri: "{{ favorites['items'][5]['uri'] if favorites['items'] | count > 5 else '' }}"
+          station_6_image: "{{ 'logo_' ~ (favorites['items'][5]['name'] | slugify) ~ '.png' if favorites['items'] | count > 5 else '' }}"
+          station_7_name: "{{ favorites['items'][6]['name'] if favorites['items'] | count > 6 else '' }}"
+          station_7_uri: "{{ favorites['items'][6]['uri'] if favorites['items'] | count > 6 else '' }}"
+          station_7_image: "{{ 'logo_' ~ (favorites['items'][6]['name'] | slugify) ~ '.png' if favorites['items'] | count > 6 else '' }}"
+          station_8_name: "{{ favorites['items'][7]['name'] if favorites['items'] | count > 7 else '' }}"
+          station_8_uri: "{{ favorites['items'][7]['uri'] if favorites['items'] | count > 7 else '' }}"
+          station_8_image: "{{ 'logo_' ~ (favorites['items'][7]['name'] | slugify) ~ '.png' if favorites['items'] | count > 7 else '' }}"
+          station_9_name: "{{ favorites['items'][8]['name'] if favorites['items'] | count > 8 else '' }}"
+          station_9_uri: "{{ favorites['items'][8]['uri'] if favorites['items'] | count > 8 else '' }}"
+          station_9_image: "{{ 'logo_' ~ (favorites['items'][8]['name'] | slugify) ~ '.png' if favorites['items'] | count > 8 else '' }}"
+          station_10_name: "{{ favorites['items'][9]['name'] if favorites['items'] | count > 9 else '' }}"
+          station_10_uri: "{{ favorites['items'][9]['uri'] if favorites['items'] | count > 9 else '' }}"
+          station_10_image: "{{ 'logo_' ~ (favorites['items'][9]['name'] | slugify) ~ '.png' if favorites['items'] | count > 9 else '' }}"
+          station_11_name: "{{ favorites['items'][10]['name'] if favorites['items'] | count > 10 else '' }}"
+          station_11_uri: "{{ favorites['items'][10]['uri'] if favorites['items'] | count > 10 else '' }}"
+          station_11_image: "{{ 'logo_' ~ (favorites['items'][10]['name'] | slugify) ~ '.png' if favorites['items'] | count > 10 else '' }}"
+          station_12_name: "{{ favorites['items'][11]['name'] if favorites['items'] | count > 11 else '' }}"
+          station_12_uri: "{{ favorites['items'][11]['uri'] if favorites['items'] | count > 11 else '' }}"
+          station_12_image: "{{ 'logo_' ~ (favorites['items'][11]['name'] | slugify) ~ '.png' if favorites['items'] | count > 11 else '' }}"
+          station_13_name: "{{ favorites['items'][12]['name'] if favorites['items'] | count > 12 else '' }}"
+          station_13_uri: "{{ favorites['items'][12]['uri'] if favorites['items'] | count > 12 else '' }}"
+          station_13_image: "{{ 'logo_' ~ (favorites['items'][12]['name'] | slugify) ~ '.png' if favorites['items'] | count > 12 else '' }}"
+          station_14_name: "{{ favorites['items'][13]['name'] if favorites['items'] | count > 13 else '' }}"
+          station_14_uri: "{{ favorites['items'][13]['uri'] if favorites['items'] | count > 13 else '' }}"
+          station_14_image: "{{ 'logo_' ~ (favorites['items'][13]['name'] | slugify) ~ '.png' if favorites['items'] | count > 13 else '' }}"
+          station_15_name: "{{ favorites['items'][14]['name'] if favorites['items'] | count > 14 else '' }}"
+          station_15_uri: "{{ favorites['items'][14]['uri'] if favorites['items'] | count > 14 else '' }}"
+          station_15_image: "{{ 'logo_' ~ (favorites['items'][14]['name'] | slugify) ~ '.png' if favorites['items'] | count > 14 else '' }}"
+          station_16_name: "{{ favorites['items'][15]['name'] if favorites['items'] | count > 15 else '' }}"
+          station_16_uri: "{{ favorites['items'][15]['uri'] if favorites['items'] | count > 15 else '' }}"
+          station_16_image: "{{ 'logo_' ~ (favorites['items'][15]['name'] | slugify) ~ '.png' if favorites['items'] | count > 15 else '' }}"
+
+# The device calls this script after the HA API connects (and it can be run
+# manually from HA) to force an immediate favorites refresh instead of waiting
+# for the 60 s poll.
+script:
+  ma_favorites_refresh:
+    alias: "Refresh MA radio favorites"
+    sequence:
+      - event: ma_favorites_refresh

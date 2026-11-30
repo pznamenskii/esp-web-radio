@@ -175,27 +175,35 @@ script:
   # ---------------------------------------------------------------------------
   # Station list population - single source of truth for the Stations page
   # (packages/esp-web-radio-page_stations.yaml).
-  # Name source: HA station_N_name sensors while the API is connected, otherwise
-  # the hardcoded offline_station_N_name substitutions (slots 1..4 only). Slots
-  # with no name stay hidden; st_grid height is set to rows*56 so a vertical
-  # scrollbar appears once more than 8 stations are active.
+  # Name source while HA is connected: the `station_N_name` attributes of
+  # sensor.ma_radio_favorites (MA radio favorites). Slots with an empty name
+  # stay hidden. When HA is disconnected, slots 1..4 fall back to the
+  # offline_station_N_name substitutions and slots 5..16 stay hidden.
+  # `station_total` is recomputed from the visible slots so prev/next only cycle
+  # through real stations; st_grid height is rows*56 (vertical scrollbar once
+  # more than 8 stations are active).
   # Triggered from: wifi.on_connect, api connect/disconnect, on_boot and every
   # station_N_name on_value (see esp-web-radio-homeassistant.yaml).
   # ---------------------------------------------------------------------------
   - id: refresh_stations
     mode: restart
     then:
-      # ── Slot 1: HA name preferred, offline fallback ──
+      # ── Slot 1: HA favorites when connected; offline only when HA is offline ──
       - if:
           condition:
-            lambda: 'return id(ha_connected) && id(station_1_name).has_state() && id(station_1_name).state.length() > 0;'
+            lambda: 'return id(ha_connected);'
           then:
-            - lvgl.label.update:
-                id: st_lbl_1
-                text: !lambda 'return id(station_1_name).state.c_str();'
-            - lvgl.widget.show: st_btn_1
+            - if:
+                condition:
+                  lambda: 'return id(station_1_name).has_state() && id(station_1_name).state.length() > 0;'
+                then:
+                  - lvgl.label.update:
+                      id: st_lbl_1
+                      text: !lambda 'return id(station_1_name).state.c_str();'
+                  - lvgl.widget.show: st_btn_1
+                else:
+                  - lvgl.widget.hide: st_btn_1
           else:
-            # Offline names are compile-time constants (always defined) — no guard needed
             - lvgl.label.update:
                 id: st_lbl_1
                 text: "${offline_station_1_name}"
@@ -203,12 +211,18 @@ script:
       # ── Slot 2 ──
       - if:
           condition:
-            lambda: 'return id(ha_connected) && id(station_2_name).has_state() && id(station_2_name).state.length() > 0;'
+            lambda: 'return id(ha_connected);'
           then:
-            - lvgl.label.update:
-                id: st_lbl_2
-                text: !lambda 'return id(station_2_name).state.c_str();'
-            - lvgl.widget.show: st_btn_2
+            - if:
+                condition:
+                  lambda: 'return id(station_2_name).has_state() && id(station_2_name).state.length() > 0;'
+                then:
+                  - lvgl.label.update:
+                      id: st_lbl_2
+                      text: !lambda 'return id(station_2_name).state.c_str();'
+                  - lvgl.widget.show: st_btn_2
+                else:
+                  - lvgl.widget.hide: st_btn_2
           else:
             - lvgl.label.update:
                 id: st_lbl_2
@@ -217,12 +231,18 @@ script:
       # ── Slot 3 ──
       - if:
           condition:
-            lambda: 'return id(ha_connected) && id(station_3_name).has_state() && id(station_3_name).state.length() > 0;'
+            lambda: 'return id(ha_connected);'
           then:
-            - lvgl.label.update:
-                id: st_lbl_3
-                text: !lambda 'return id(station_3_name).state.c_str();'
-            - lvgl.widget.show: st_btn_3
+            - if:
+                condition:
+                  lambda: 'return id(station_3_name).has_state() && id(station_3_name).state.length() > 0;'
+                then:
+                  - lvgl.label.update:
+                      id: st_lbl_3
+                      text: !lambda 'return id(station_3_name).state.c_str();'
+                  - lvgl.widget.show: st_btn_3
+                else:
+                  - lvgl.widget.hide: st_btn_3
           else:
             - lvgl.label.update:
                 id: st_lbl_3
@@ -231,18 +251,24 @@ script:
       # ── Slot 4 ──
       - if:
           condition:
-            lambda: 'return id(ha_connected) && id(station_4_name).has_state() && id(station_4_name).state.length() > 0;'
+            lambda: 'return id(ha_connected);'
           then:
-            - lvgl.label.update:
-                id: st_lbl_4
-                text: !lambda 'return id(station_4_name).state.c_str();'
-            - lvgl.widget.show: st_btn_4
+            - if:
+                condition:
+                  lambda: 'return id(station_4_name).has_state() && id(station_4_name).state.length() > 0;'
+                then:
+                  - lvgl.label.update:
+                      id: st_lbl_4
+                      text: !lambda 'return id(station_4_name).state.c_str();'
+                  - lvgl.widget.show: st_btn_4
+                else:
+                  - lvgl.widget.hide: st_btn_4
           else:
             - lvgl.label.update:
                 id: st_lbl_4
                 text: "${offline_station_4_name}"
             - lvgl.widget.show: st_btn_4
-      # ── Slots 5..12: HA only (no offline fallback) ──
+      # ── Slots 5..16: HA favorites only (no offline fallback) ──
       - if:
           condition:
             lambda: 'return id(ha_connected) && id(station_5_name).has_state() && id(station_5_name).state.length() > 0;'
@@ -323,7 +349,47 @@ script:
             - lvgl.widget.show: st_btn_12
           else:
             - lvgl.widget.hide: st_btn_12
-      # ── Grid height from the number of visible slots (2 columns, 56 px pitch) ──
+      - if:
+          condition:
+            lambda: 'return id(ha_connected) && id(station_13_name).has_state() && id(station_13_name).state.length() > 0;'
+          then:
+            - lvgl.label.update:
+                id: st_lbl_13
+                text: !lambda 'return id(station_13_name).state.c_str();'
+            - lvgl.widget.show: st_btn_13
+          else:
+            - lvgl.widget.hide: st_btn_13
+      - if:
+          condition:
+            lambda: 'return id(ha_connected) && id(station_14_name).has_state() && id(station_14_name).state.length() > 0;'
+          then:
+            - lvgl.label.update:
+                id: st_lbl_14
+                text: !lambda 'return id(station_14_name).state.c_str();'
+            - lvgl.widget.show: st_btn_14
+          else:
+            - lvgl.widget.hide: st_btn_14
+      - if:
+          condition:
+            lambda: 'return id(ha_connected) && id(station_15_name).has_state() && id(station_15_name).state.length() > 0;'
+          then:
+            - lvgl.label.update:
+                id: st_lbl_15
+                text: !lambda 'return id(station_15_name).state.c_str();'
+            - lvgl.widget.show: st_btn_15
+          else:
+            - lvgl.widget.hide: st_btn_15
+      - if:
+          condition:
+            lambda: 'return id(ha_connected) && id(station_16_name).has_state() && id(station_16_name).state.length() > 0;'
+          then:
+            - lvgl.label.update:
+                id: st_lbl_16
+                text: !lambda 'return id(station_16_name).state.c_str();'
+            - lvgl.widget.show: st_btn_16
+          else:
+            - lvgl.widget.hide: st_btn_16
+      # ── Grid height + station_total from the visible slots (2 cols, 56 px) ──
       - lambda: |-
           int visible = 0;
           if (!lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_HIDDEN)) visible++;
@@ -338,6 +404,13 @@ script:
           if (!lv_obj_has_flag(id(st_btn_10), LV_OBJ_FLAG_HIDDEN)) visible++;
           if (!lv_obj_has_flag(id(st_btn_11), LV_OBJ_FLAG_HIDDEN)) visible++;
           if (!lv_obj_has_flag(id(st_btn_12), LV_OBJ_FLAG_HIDDEN)) visible++;
+          if (!lv_obj_has_flag(id(st_btn_13), LV_OBJ_FLAG_HIDDEN)) visible++;
+          if (!lv_obj_has_flag(id(st_btn_14), LV_OBJ_FLAG_HIDDEN)) visible++;
+          if (!lv_obj_has_flag(id(st_btn_15), LV_OBJ_FLAG_HIDDEN)) visible++;
+          if (!lv_obj_has_flag(id(st_btn_16), LV_OBJ_FLAG_HIDDEN)) visible++;
+          id(station_total) = visible;
+          if (id(current_station) < 1) id(current_station) = 1;
+          if (visible > 0 && id(current_station) > visible) id(current_station) = visible;
           int rows = (visible + 1) / 2;
           if (rows < 1) rows = 1;
           lv_obj_set_height(id(st_grid), rows * 56);
@@ -345,92 +418,99 @@ script:
   # ---------------------------------------------------------------------------
   # Play the station selected by the `current_station` global. Routing:
   #   - HA connected: homeassistant.action play_media against the Music Assistant
-  #                   mirror (${ma_player_entity}); the media_content_id comes
-  #                   from the HA template sensors (library://radio/<uuid>) with
-  #                   media_content_type "music". Audio still flows into the
+  #                   mirror (${ma_player_entity}); the media_content_id is the
+  #                   selected `station_N_uri` attribute (library://radio/<id>)
+  #                   with media_content_type "music". Audio still flows into the
   #                   esp_media_player via the MA-served session stream.
   #   - no-HA mode:   native media_player.play_media with the direct
   #                   offline_station_N_url substitutions (no HA involved).
+  # selected_url/selected_name are resolved once so the play command and the
+  # title update cannot disagree; an empty URL skips playback with a warning.
   # ---------------------------------------------------------------------------
   - id: play_station
     mode: restart
     then:
+      - lambda: |-
+          int s = id(current_station);
+          if (s < 1) s = 1;
+          id(selected_url) = "";
+          id(selected_name) = "";
+          if (id(ha_connected)) {
+            if (s == 1) { if (id(station_1_url).has_state()) id(selected_url) = id(station_1_url).state; if (id(station_1_name).has_state()) id(selected_name) = id(station_1_name).state; }
+            if (s == 2) { if (id(station_2_url).has_state()) id(selected_url) = id(station_2_url).state; if (id(station_2_name).has_state()) id(selected_name) = id(station_2_name).state; }
+            if (s == 3) { if (id(station_3_url).has_state()) id(selected_url) = id(station_3_url).state; if (id(station_3_name).has_state()) id(selected_name) = id(station_3_name).state; }
+            if (s == 4) { if (id(station_4_url).has_state()) id(selected_url) = id(station_4_url).state; if (id(station_4_name).has_state()) id(selected_name) = id(station_4_name).state; }
+            if (s == 5) { if (id(station_5_url).has_state()) id(selected_url) = id(station_5_url).state; if (id(station_5_name).has_state()) id(selected_name) = id(station_5_name).state; }
+            if (s == 6) { if (id(station_6_url).has_state()) id(selected_url) = id(station_6_url).state; if (id(station_6_name).has_state()) id(selected_name) = id(station_6_name).state; }
+            if (s == 7) { if (id(station_7_url).has_state()) id(selected_url) = id(station_7_url).state; if (id(station_7_name).has_state()) id(selected_name) = id(station_7_name).state; }
+            if (s == 8) { if (id(station_8_url).has_state()) id(selected_url) = id(station_8_url).state; if (id(station_8_name).has_state()) id(selected_name) = id(station_8_name).state; }
+            if (s == 9) { if (id(station_9_url).has_state()) id(selected_url) = id(station_9_url).state; if (id(station_9_name).has_state()) id(selected_name) = id(station_9_name).state; }
+            if (s == 10) { if (id(station_10_url).has_state()) id(selected_url) = id(station_10_url).state; if (id(station_10_name).has_state()) id(selected_name) = id(station_10_name).state; }
+            if (s == 11) { if (id(station_11_url).has_state()) id(selected_url) = id(station_11_url).state; if (id(station_11_name).has_state()) id(selected_name) = id(station_11_name).state; }
+            if (s == 12) { if (id(station_12_url).has_state()) id(selected_url) = id(station_12_url).state; if (id(station_12_name).has_state()) id(selected_name) = id(station_12_name).state; }
+            if (s == 13) { if (id(station_13_url).has_state()) id(selected_url) = id(station_13_url).state; if (id(station_13_name).has_state()) id(selected_name) = id(station_13_name).state; }
+            if (s == 14) { if (id(station_14_url).has_state()) id(selected_url) = id(station_14_url).state; if (id(station_14_name).has_state()) id(selected_name) = id(station_14_name).state; }
+            if (s == 15) { if (id(station_15_url).has_state()) id(selected_url) = id(station_15_url).state; if (id(station_15_name).has_state()) id(selected_name) = id(station_15_name).state; }
+            if (s == 16) { if (id(station_16_url).has_state()) id(selected_url) = id(station_16_url).state; if (id(station_16_name).has_state()) id(selected_name) = id(station_16_name).state; }
+          } else {
+            if (s == 1) { id(selected_url) = "${offline_station_1_url}"; id(selected_name) = "${offline_station_1_name}"; }
+            if (s == 2) { id(selected_url) = "${offline_station_2_url}"; id(selected_name) = "${offline_station_2_name}"; }
+            if (s == 3) { id(selected_url) = "${offline_station_3_url}"; id(selected_name) = "${offline_station_3_name}"; }
+            if (s == 4) { id(selected_url) = "${offline_station_4_url}"; id(selected_name) = "${offline_station_4_name}"; }
+          }
       - if:
           condition:
-            lambda: 'return id(ha_connected);'
+            lambda: 'return id(selected_url).empty();'
           then:
-            # Permanent diagnostic (kept by request): every HA-routed playback
-            # command is logged with its station number and target entity, so
-            # "station selection does not play" reports are diagnosable straight
-            # from the device log. The two things to check against this line:
-            # the entity must be the MA MIRROR of this device, and the station
-            # number must match the tapped button.
             - logger.log:
+                level: WARN
                 tag: diag
-                format: "play_station: HA play_media station=%d entity=%s"
+                format: "play_station: no URL for station=%d (total=%d ha=%d)"
                 args:
                   - 'id(current_station)'
-                  - '"${ma_player_entity}"'
-            - homeassistant.action:
-                action: media_player.play_media
-                data:
-                  entity_id: ${ma_player_entity}
-                  media_content_id: !lambda |-
-                    int s = id(current_station);
-                    if (s == 1) return id(station_1_url).state.c_str();
-                    if (s == 2) return id(station_2_url).state.c_str();
-                    if (s == 3) return id(station_3_url).state.c_str();
-                    if (s == 4) return id(station_4_url).state.c_str();
-                    if (s == 5) return id(station_5_url).state.c_str();
-                    if (s == 6) return id(station_6_url).state.c_str();
-                    if (s == 7) return id(station_7_url).state.c_str();
-                    if (s == 8) return id(station_8_url).state.c_str();
-                    if (s == 9) return id(station_9_url).state.c_str();
-                    if (s == 10) return id(station_10_url).state.c_str();
-                    if (s == 11) return id(station_11_url).state.c_str();
-                    return id(station_12_url).state.c_str();
-                  media_content_type: "music"
+                  - 'id(station_total)'
+                  - 'id(ha_connected)'
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(ha_connected);'
+                then:
+                  # Permanent diagnostic (kept by request): every HA-routed
+                  # playback command is logged with its station number, target
+                  # entity and URI, so "station selection does not play" reports
+                  # are diagnosable straight from the device log.
+                  - logger.log:
+                      tag: diag
+                      format: "play_station: HA play_media station=%d entity=%s uri=%s"
+                      args:
+                        - 'id(current_station)'
+                        - '"${ma_player_entity}"'
+                        - 'id(selected_url).c_str()'
+                  - homeassistant.action:
+                      action: media_player.play_media
+                      data:
+                        entity_id: ${ma_player_entity}
+                        media_content_id: !lambda 'return id(selected_url).c_str();'
+                        media_content_type: "music"
+                else:
+                  - logger.log:
+                      tag: diag
+                      format: "play_station: offline play_media station=%d url=%s"
+                      args:
+                        - 'id(current_station)'
+                        - 'id(selected_url).c_str()'
+                  - media_player.play_media:
+                      id: esp_media_player
+                      media_url: !lambda 'return id(selected_url).c_str();'
             - lvgl.label.update:
                 id: mp_station_title
                 text: !lambda |-
-                  int s = id(current_station);
-                  const char *name = nullptr;
-                  if (s == 1 && id(station_1_name).has_state()) name = id(station_1_name).state.c_str();
-                  else if (s == 2 && id(station_2_name).has_state()) name = id(station_2_name).state.c_str();
-                  else if (s == 3 && id(station_3_name).has_state()) name = id(station_3_name).state.c_str();
-                  else if (s == 4 && id(station_4_name).has_state()) name = id(station_4_name).state.c_str();
-                  else if (s == 5 && id(station_5_name).has_state()) name = id(station_5_name).state.c_str();
-                  else if (s == 6 && id(station_6_name).has_state()) name = id(station_6_name).state.c_str();
-                  else if (s == 7 && id(station_7_name).has_state()) name = id(station_7_name).state.c_str();
-                  else if (s == 8 && id(station_8_name).has_state()) name = id(station_8_name).state.c_str();
-                  else if (s == 9 && id(station_9_name).has_state()) name = id(station_9_name).state.c_str();
-                  else if (s == 10 && id(station_10_name).has_state()) name = id(station_10_name).state.c_str();
-                  else if (s == 11 && id(station_11_name).has_state()) name = id(station_11_name).state.c_str();
-                  else if (s == 12 && id(station_12_name).has_state()) name = id(station_12_name).state.c_str();
-                  if (name != nullptr && name[0] != '\0')
-                    return name;
-                  // Sensor not (yet) known - keep the current label text
+                  if (!id(selected_name).empty()) return id(selected_name).c_str();
+                  // Name not (yet) known - keep the current label text
                   return lv_label_get_text(id(mp_station_title));
-          else:
-            - media_player.play_media:
-                id: esp_media_player
-                media_url: !lambda |-
-                  int s = id(current_station);
-                  if (s == 1) return "${offline_station_1_url}";
-                  if (s == 2) return "${offline_station_2_url}";
-                  if (s == 3) return "${offline_station_3_url}";
-                  return "${offline_station_4_url}";
-            - lvgl.label.update:   # no HA metadata offline - show our own title
-                id: mp_station_title
-                text: !lambda |-
-                  int s = id(current_station);
-                  if (s == 1) return "${offline_station_1_name}";
-                  if (s == 2) return "${offline_station_2_name}";
-                  if (s == 3) return "${offline_station_3_name}";
-                  return "${offline_station_4_name}";
-      - lvgl.page.show: ${homepage}   # back to Now Playing after selection
-      - lambda: 'id(current_page) = 0;'
-      - script.execute: update_nav_indicator
+            - lvgl.page.show: ${homepage}   # back to Now Playing after selection
+            - lambda: 'id(current_page) = 0;'
+            - script.execute: update_nav_indicator
 
 api:
   on_client_connected:
@@ -442,9 +522,14 @@ api:
           - lvgl.widget.show: lbl_hastatus
           - lambda: 'id(ha_connected) = true;'
           - script.execute: update_clock
-          # wait for the station-name sensor states to arrive, then repopulate
-          # the Stations page with the HA names
-          - delay: 500ms
+          # Ask HA to refresh the MA favorites immediately (instead of waiting
+          # for the 60 s poll), then wait for the attribute states to arrive and
+          # repopulate the Stations page.
+          - homeassistant.action:
+              action: script.turn_on
+              data:
+                entity_id: script.ma_favorites_refresh
+          - delay: 1s
           - script.execute: refresh_stations
   on_client_disconnected:
   - logger.log: "HA API disconnected"
