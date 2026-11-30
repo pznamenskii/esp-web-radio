@@ -56,6 +56,11 @@ template:
       - trigger: event
         event_type: ma_favorites_refresh
     actions:
+      # NOTE: do NOT put a top-level `conditions:` block here that references
+      # `favorites`. HA evaluates trigger-based template conditions BEFORE the
+      # actions run, so `favorites` is still undefined and the action would
+      # never execute. The action response variable is available to the
+      # `sensor:` templates below.
       - action: music_assistant.get_library
         data:
           config_entry_id: "{{ config_entry_id('media_player.esp_radio_ma') }}"
@@ -65,12 +70,6 @@ template:
           order_by: name
         response_variable: favorites
         continue_on_error: true
-    conditions:
-      # Keep the last good list if MA is restarting/unavailable. An empty list
-      # is still a valid result (all favorites removed), so only require that
-      # the action actually returned an items array.
-      - condition: template
-        value_template: "{{ favorites is defined and favorites.get('items') is not none }}"
     sensor:
       - name: "MA Radio Favorites"
         unique_id: ma_radio_favorites

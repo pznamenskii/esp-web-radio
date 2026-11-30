@@ -414,6 +414,18 @@ script:
           int rows = (visible + 1) / 2;
           if (rows < 1) rows = 1;
           lv_obj_set_height(id(st_grid), rows * 56);
+      # Temporary diagnostic: shows whether the MA favorites attributes reach
+      # the device. If s1_has=0 while ha=1, the HA entity is missing or the
+      # get_library action failed (check HA Developer Tools -> States for
+      # sensor.ma_radio_favorites and its station_1_name attribute).
+      - logger.log:
+          tag: diag
+          format: "refresh_stations: ha=%d total=%d s1_has=%d s1='%s'"
+          args:
+            - 'id(ha_connected)'
+            - 'id(station_total)'
+            - 'id(station_1_name).has_state()'
+            - 'id(station_1_name).has_state() ? id(station_1_name).state.c_str() : "<none>"'
 
   # ---------------------------------------------------------------------------
   # Play the station selected by the `current_station` global. Routing:
@@ -524,7 +536,10 @@ api:
           - script.execute: update_clock
           # Ask HA to refresh the MA favorites immediately (instead of waiting
           # for the 60 s poll), then wait for the attribute states to arrive and
-          # repopulate the Stations page.
+          # repopulate the Stations page. The action must be sent AFTER HA has
+          # subscribed to actions, otherwise the API drops it with
+          # "client has not subscribed to actions (yet)".
+          - delay: 1s
           - homeassistant.action:
               action: script.turn_on
               data:
