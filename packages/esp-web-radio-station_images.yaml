@@ -40,7 +40,7 @@ mapping:
     entries:
       # ── Current MA radio favorites (station-name slugs) ──
       "logo_radio_dacha.png": station_img_1          # Радио Дача
-      "logo_radio_vanya.png": station_img_2          # Радио Ваня
+      "logo_radio_vania.png": station_img_2          # Радио Ваня
       "logo_nashe_radio.png": station_img_3          # Наше Радио
       "logo_rock_fm.png": station_img_4              # Rock FM
       "logo_avtoradio.png": station_img_5            # Авторадио
