@@ -61,7 +61,7 @@ image:
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo_radio_vanya.png
+    file: ../icons/logo_radio_vania.png
     id: station_img_2
     type: rgb565
     transparency: alpha_channel
