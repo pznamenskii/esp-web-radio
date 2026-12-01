@@ -47,7 +47,7 @@ mapping:
       "logo_dorozhnoe_radio.png": station_img_6      # Дорожное Радио
       "logo_radio_maximum.png": station_img_7        # Радио Maximum
       "logo_dfm.png": station_img_8                  # DFM
-      "logo_nrj.png": station_img_9                  # NRJ
+      "logo_nrj_russia.png": station_img_9                  # NRJ
       "logo_russkoe_radio.png": station_img_10       # Русское Радио
       "logo_ultra.png": station_img_11               # Ultra
       "logo_comedy_radio.png": station_img_12        # Comedy Radio
@@ -110,7 +110,7 @@ image:
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo_nrj.png
+    file: ../icons/logo_nrj_russia.png
     id: station_img_9
     type: rgb565
     transparency: alpha_channel
