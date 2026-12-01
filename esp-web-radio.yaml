@@ -213,33 +213,8 @@ captive_portal:
 # changes (I2S/LVGL are unaffected by the log UART).
 # ---------------------------------------------------------------------------
 logger:
-  # TEMPORARY: global VERBOSE is required because ESPHome rejects a per-tag
-  # level that is more verbose than the global level, and the stream URL is only
-  # printed by `media_player` at VERBOSE (`Media URL: ...` in
-  # MediaPlayerCall::perform). Revert to `DEBUG` after capturing the URL - the
-  # project docs warn that long-term VERBOSE slows the device and can destabilize
-  # audio/LVGL timing. Noisy tags below are pinned to DEBUG to keep the output
-  # readable.
-  level: VERBOSE
+  level: DEBUG
   baud_rate: 115200
-  logs:
-    # Cross-segment playback diagnosis: print the exact stream host/port that
-    # Music Assistant sends via media_player.play_media. A connection timeout
-    # then reveals which address/port must be reachable from the device segment
-    # (only the API port 6054 is forwarded today).
-    media_player: VERBOSE
-    # Keep the rest at the normal DEBUG level (per-tag may be more severe).
-    api: DEBUG
-    wifi: DEBUG
-    lvgl: DEBUG
-    esp-idf: DEBUG
-    speaker_media_player: DEBUG
-    audio_reader: DEBUG
-    homeassistant: DEBUG
-    main: DEBUG
-    script: DEBUG
-    interval: DEBUG
-    component: DEBUG
 
 # Home Assistant native API
 api:

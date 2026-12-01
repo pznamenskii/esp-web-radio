@@ -107,34 +107,29 @@ lvgl:
               - obj:
                   id: mp_station_logo
                   styles: panel
-                  x: 4
-                  y: 29
-                  width: 102
-                  height: 102
+                  x: 12
+                  y: 14
+                  width: 56
+                  height: 56
                   pad_all: 0
                   scrollbar_mode: "OFF"
-                  # Imp 4: hidden until a station-picture source exists (roadmap item 4)
-                  hidden: true
-              - obj:
-                  id: mp_now_playing_art
-                  styles: panel
-                  x: 373
-                  y: 29
-                  width: 102
-                  height: 102
-                  pad_all: 0
-                  scrollbar_mode: "OFF"
-                  # Imp 4: shown only while art metadata exists (now_playing_art
-                  # sensor in esp-web-radio-homeassistant.yaml); image rendering
-                  # itself is a later roadmap item.
-                  hidden: true
+                  # New two-column header, left column: station logo + name.
+                  # The image is driven by `update_now_playing_logo`; an unknown
+                  # or empty logo key hides it and keeps the tinted placeholder.
+                  widgets:
+                    - image:
+                        id: mp_station_logo_pic
+                        src: station_img_1
+                        x: 8
+                        y: 8
+                        hidden: true
               - obj:
                   id: mp_visualizer
                   styles: panel
                   x: 4
-                  y: 137
+                  y: 84
                   width: 472
-                  height: 75
+                  height: 144
                   pad_all: 0
                   scrollbar_mode: "OFF"
                   # Imp 4: shown only while playing (driven by the media_player
@@ -357,95 +352,92 @@ lvgl:
                         pad_all: 0
                         scrollbar_mode: "OFF"
                         clickable: false
+              # New two-column header: left column is logo + station name
+              # (same f_title font), right column is artist above track.
               - label:
                   id: mp_station_title
                   styles: text_title
-                  x: 16
-                  y: 29
-                  width: 344
-                  height: 32
+                  x: 76
+                  y: 24
+                  width: 160
+                  height: 36
                   text: "Выбери радиостанцию"
+                  text_align: LEFT
                   long_mode: SCROLL
-              # Hidden when the artist value is empty (now_playing_artist
-              # sensor). Fixed x/y/width/height keep the slot reserved so
-              # sibling widgets never move (static-layout contract, Fix 1).
               - label:
                   id: mp_now_playing_artist
                   styles: text_muted
-                  x: 16
-                  y: 65
-                  width: 344
-                  height: 26
+                  x: 244
+                  y: 16
+                  width: 224
+                  height: 28
                   text: ""
                   text_align: LEFT
                   long_mode: SCROLL
                   text_font: ${font_icon}
-              # Hidden when the track value is empty (now_playing_track sensor).
-              # Slot stays reserved with fixed dimensions (static layout, Fix 1).
               - label:
                   id: mp_now_playing_track
                   styles: text_muted
-                  x: 16
-                  y: 95
-                  width: 344
-                  height: 36
+                  x: 244
+                  y: 44
+                  width: 224
+                  height: 28
                   text: ""
                   text_align: LEFT
                   long_mode: SCROLL
                   text_font: ${font_small}
-              - bar:
-                  id: mp_bar_progress
-                  # Imp 7/8: hidden until a track duration is known (shown by the
-                  # player_position / player_duration on_value handlers).
-                  hidden: true
-                  x: 19
-                  y: 220
-                  width: 441
-                  height: 12
-                  value: 0
-                  min_value: 0
-                  max_value: 100
-                  indicator:
-                    bg_color: ${color_accent}
-                    bg_opa: 80%
-                    radius: 4
-                  bg_color: ${color_panel}
-                  radius: 4
-                  bg_opa: 100%
-              - label:
-                  id: mp_lbl_elapsed
-                  # Imp 7/8: hidden until a media position exists (0 while the
-                  # track starts is valid and shows "0:00").
-                  hidden: true
-                  styles: text_muted
-                  x: 19
-                  y: 231
-                  width: 215
-                  height: 18
-                  text: "0:00"
-                  text_align: LEFT
-                  long_mode: CLIP
-                  text_font: ${font_body}
-              - label:
-                  id: mp_lbl_total
-                  # Imp 7/8: hidden until a media duration exists.
-                  hidden: true
-                  styles: text_muted
-                  x: 240
-                  y: 231
-                  width: 220
-                  height: 18
-                  text: "0:00"
-                  text_align: RIGHT
-                  long_mode: CLIP
-                  text_font: ${font_body}
+              # Progress bar / elapsed / total are temporarily disabled. The
+              # widgets are kept commented so they can be restored; their sensor
+              # handlers are commented out in esp-web-radio-homeassistant.yaml
+              # and the on_idle hides in esp-web-radio-audio.yaml.
+              # - bar:
+              #     id: mp_bar_progress
+              #     hidden: true
+              #     x: 19
+              #     y: 200
+              #     width: 441
+              #     height: 10
+              #     value: 0
+              #     min_value: 0
+              #     max_value: 100
+              #     indicator:
+              #       bg_color: ${color_accent}
+              #       bg_opa: 80%
+              #       radius: 4
+              #     bg_color: ${color_panel}
+              #     radius: 4
+              #     bg_opa: 100%
+              # - label:
+              #     id: mp_lbl_elapsed
+              #     hidden: true
+              #     styles: text_muted
+              #     x: 19
+              #     y: 212
+              #     width: 215
+              #     height: 18
+              #     text: "0:00"
+              #     text_align: LEFT
+              #     long_mode: CLIP
+              #     text_font: ${font_body}
+              # - label:
+              #     id: mp_lbl_total
+              #     hidden: true
+              #     styles: text_muted
+              #     x: 240
+              #     y: 212
+              #     width: 220
+              #     height: 18
+              #     text: "0:00"
+              #     text_align: RIGHT
+              #     long_mode: CLIP
+              #     text_font: ${font_body}
               - obj:
                   id: mp_controls
                   styles: controls_row
-                  x: 10
-                  y: 250
-                  width: 460
-                  height: 44
+                  x: 0
+                  y: 234
+                  width: 480
+                  height: 60
                   pad_all: 0
                   scrollbar_mode: "OFF"
                   widgets:
@@ -453,17 +445,28 @@ lvgl:
                         id: mp_btn_prev
                         styles: icon_button
                         x: 0
-                        y: 4
-                        width: 40
-                        height: 40
+                        y: 0
+                        width: 60
+                        height: 60
                         on_click:
-                          # previous STATION (wrap 1 -> station_total); URL source
-                          # is chosen by the play_station script (HA vs offline).
-                          # station_total is the number of visible favorites, so
-                          # hidden slots are never selected.
-                          - logger.log: "[UI] CLICKED prev-station"
-                          - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = ((id(current_station) + n - 2) % n) + 1;'
-                          - script.execute: play_station
+                          # ISSUE 3 FIX: prev = previous TRACK in Music Assistant
+                          # (not previous station). MA owns the queue, so forward
+                          # the command to the MA mirror. In wifi-only/no-HA mode
+                          # there is no MA, so fall back to cycling stations.
+                          - logger.log: "[UI] CLICKED prev"
+                          - if:
+                              condition:
+                                lambda: 'return id(ha_connected);'
+                              then:
+                                - logger.log: "[UI] prev track -> MA"
+                                - homeassistant.action:
+                                    action: media_player.media_previous_track
+                                    data:
+                                      entity_id: ${ma_player_entity}
+                              else:
+                                - logger.log: "[UI] prev station (offline)"
+                                - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = ((id(current_station) + n - 2) % n) + 1;'
+                                - script.execute: play_station
                         widgets:
                           - label:
                               align: CENTER
@@ -473,10 +476,10 @@ lvgl:
                     - button:
                         id: mp_btn_play
                         styles: primary_button
-                        x: 44
+                        x: 66
                         y: 0
-                        width: 100
-                        height: 40
+                        width: 150
+                        height: 60
                         on_click:
                           # DBG (kept by request): log what this button does in each
                           # mode. ha=1 routes through HA; ha=0 (wifi-only) falls back
@@ -533,16 +536,27 @@ lvgl:
                     - button:
                         id: mp_btn_next
                         styles: icon_button
-                        x: 148
-                        y: 4
-                        width: 40
-                        height: 40
+                        x: 222
+                        y: 0
+                        width: 60
+                        height: 60
                         on_click:
-                          # next STATION (wrap station_total -> 1); URL source is
-                          # chosen by the play_station script (HA vs offline).
-                          - logger.log: "[UI] CLICKED next-station"
-                          - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = (id(current_station) % n) + 1;'
-                          - script.execute: play_station
+                          # ISSUE 3 FIX: next = next TRACK in Music Assistant (see
+                          # prev above). Offline fallback cycles stations.
+                          - logger.log: "[UI] CLICKED next"
+                          - if:
+                              condition:
+                                lambda: 'return id(ha_connected);'
+                              then:
+                                - logger.log: "[UI] next track -> MA"
+                                - homeassistant.action:
+                                    action: media_player.media_next_track
+                                    data:
+                                      entity_id: ${ma_player_entity}
+                              else:
+                                - logger.log: "[UI] next station (offline)"
+                                - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = (id(current_station) % n) + 1;'
+                                - script.execute: play_station
                         widgets:
                           - label:
                               align: CENTER
@@ -552,10 +566,10 @@ lvgl:
                     - button:
                         id: mp_btn_vol_down
                         styles: icon_button
-                        x: 332
-                        y: 4
-                        width: 40
-                        height: 40
+                        x: 288
+                        y: 0
+                        width: 60
+                        height: 60
                         on_click:
                           - logger.log: "[UI] CLICKED volume-down"
                           # Native step -5% (volume_increment: 0.05). Pure
@@ -581,10 +595,10 @@ lvgl:
                     - button:
                         id: mp_btn_mute
                         styles: icon_button
-                        x: 376
-                        y: 4
-                        width: 40
-                        height: 40
+                        x: 354
+                        y: 0
+                        width: 60
+                        height: 60
                         on_click:
                           # Native mute toggle. Pure command - the on_mute /
                           # on_unmute triggers (esp-web-radio-audio.yaml) handle
@@ -619,9 +633,9 @@ lvgl:
                         id: mp_btn_vol_up
                         styles: icon_button
                         x: 420
-                        y: 4
-                        width: 40
-                        height: 40
+                        y: 0
+                        width: 60
+                        height: 60
                         on_click:
                           - logger.log: "[UI] CLICKED volume-up"
                           # Native step +5% (volume_increment: 0.05). Pure

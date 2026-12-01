@@ -439,6 +439,8 @@ script:
                    (int) lv_obj_get_height(id(st_grid)),
                    (int) lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_SCROLL_CHAIN),
                    (int) lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_SCROLLABLE));
+      # Keep the Now Playing logo in sync when the favorites/images refresh.
+      - script.execute: update_now_playing_logo
 
   # ---------------------------------------------------------------------------
   # Play the station selected by the `current_station` global. Routing:
@@ -533,6 +535,8 @@ script:
                   if (!id(selected_name).empty()) return id(selected_name).c_str();
                   // Name not (yet) known - keep the current label text
                   return lv_label_get_text(id(mp_station_title));
+            # Left-column station logo for the selected station.
+            - script.execute: update_now_playing_logo
             - lvgl.page.show: ${homepage}   # back to Now Playing after selection
             - lambda: 'id(current_page) = 0;'
             - script.execute: update_nav_indicator

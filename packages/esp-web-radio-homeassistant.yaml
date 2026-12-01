@@ -665,21 +665,20 @@ text_sensor:
           else:
             - lvgl.widget.hide: mp_now_playing_track
 
-  # Album-art presence (media_image_url attribute) -> show/hide mp_now_playing_art.
-  # The panel is a placeholder while art metadata exists; rendering the image is
-  # a later roadmap item. Fallback attribute name: entity_picture.
-  - platform: homeassistant
-    id: now_playing_art
-    entity_id: ${ma_player_entity}
-    attribute: media_image_url
-    on_value:
-      - if:
-          condition:
-            lambda: return x.length() > 0;
-          then:
-            - lvgl.widget.show: mp_now_playing_art
-          else:
-            - lvgl.widget.hide: mp_now_playing_art
+  # Album-art panel was removed with the new two-column Now Playing layout.
+  # The sensor is kept commented so an art widget can be restored later.
+  # - platform: homeassistant
+  #   id: now_playing_art
+  #   entity_id: ${ma_player_entity}
+  #   attribute: media_image_url
+  #   on_value:
+  #     - if:
+  #         condition:
+  #           lambda: return x.length() > 0;
+  #         then:
+  #           - lvgl.widget.show: mp_now_playing_art
+  #         else:
+  #           - lvgl.widget.hide: mp_now_playing_art
 
   # DIAG (issues: MA-selected stream title + stale metadata). These two sensors
   # expose the raw MA media identifiers so we can confirm what Music Assistant
@@ -773,7 +772,44 @@ script:
           id: mp_now_playing_track
           text: ""
       - lvgl.widget.hide: mp_now_playing_track
-      - lvgl.widget.hide: mp_now_playing_art
+      # mp_now_playing_art removed with the new layout.
+
+  # ---------------------------------------------------------------------------
+  # Now Playing station logo (left column of the new header). Resolves the logo
+  # key of the current station from the station_N_img attributes and updates
+  # mp_station_logo_pic through the logo_mapping. Unknown/empty key hides the
+  # image and keeps the tinted placeholder.
+  # ---------------------------------------------------------------------------
+  - id: update_now_playing_logo
+    then:
+      - lambda: |-
+          std::string key;
+          int s = id(current_station);
+          if (s == 1 && id(station_1_img).has_state()) key = id(station_1_img).state;
+          if (s == 2 && id(station_2_img).has_state()) key = id(station_2_img).state;
+          if (s == 3 && id(station_3_img).has_state()) key = id(station_3_img).state;
+          if (s == 4 && id(station_4_img).has_state()) key = id(station_4_img).state;
+          if (s == 5 && id(station_5_img).has_state()) key = id(station_5_img).state;
+          if (s == 6 && id(station_6_img).has_state()) key = id(station_6_img).state;
+          if (s == 7 && id(station_7_img).has_state()) key = id(station_7_img).state;
+          if (s == 8 && id(station_8_img).has_state()) key = id(station_8_img).state;
+          if (s == 9 && id(station_9_img).has_state()) key = id(station_9_img).state;
+          if (s == 10 && id(station_10_img).has_state()) key = id(station_10_img).state;
+          if (s == 11 && id(station_11_img).has_state()) key = id(station_11_img).state;
+          if (s == 12 && id(station_12_img).has_state()) key = id(station_12_img).state;
+          if (s == 13 && id(station_13_img).has_state()) key = id(station_13_img).state;
+          if (s == 14 && id(station_14_img).has_state()) key = id(station_14_img).state;
+          if (s == 15 && id(station_15_img).has_state()) key = id(station_15_img).state;
+          if (s == 16 && id(station_16_img).has_state()) key = id(station_16_img).state;
+          if (!key.empty()) {
+            auto *img = id(logo_mapping).get(key);
+            if (img != nullptr) {
+              lv_image_set_src(id(mp_station_logo_pic), img);
+              lv_obj_clear_flag(id(mp_station_logo_pic), LV_OBJ_FLAG_HIDDEN);
+              return;
+            }
+          }
+          lv_obj_add_flag(id(mp_station_logo_pic), LV_OBJ_FLAG_HIDDEN);
 
   # ---------------------------------------------------------------------------
   # ISSUE 1 FIX: resolve the big Now Playing title for MA-originated playback.
@@ -813,65 +849,61 @@ script:
           if (name.empty() && id(ma_media_album).has_state() && !id(ma_media_album).state.empty()) name = id(ma_media_album).state;
           if (name.empty() && id(now_playing_track).has_state() && !id(now_playing_track).state.empty()) name = id(now_playing_track).state;
           if (!name.empty()) lv_label_set_text(id(mp_station_title), name.c_str());
+      # Refresh the left-column station logo for MA-originated playback.
+      - script.execute: update_now_playing_logo
 
 sensor:
-  # Track position -> elapsed (mm:ss) + progress-bar percent.
-  # Elapsed is shown whenever a position value exists (0 at track start is a
-  # valid known value and must display); the progress bar needs a known
-  # duration as its range, so it shows only while player_duration has a state.
-  # When the player stops, HA clears the attributes -> sensors report unknown
-  # (no on_value fires) and the media_player on_idle trigger hides the cluster.
-  - platform: homeassistant
-    id: player_position
-    entity_id: media_player.esp_media_player
-    attribute: media_position
-    on_value:
-      - lvgl.widget.show: mp_lbl_elapsed
-      - lvgl.label.update:
-          id: mp_lbl_elapsed
-          text: !lambda |-
-            int t = (int)x;
-            char buf[16];
-            snprintf(buf, sizeof(buf), "%d:%02d", t / 60, t % 60);
-            return buf;
-      - if:
-          condition:
-            lambda: 'return id(player_duration).has_state() && id(player_duration).state > 0.0f;'
-          then:
-            - lvgl.widget.show: mp_bar_progress
-            - lvgl.bar.update:
-                id: mp_bar_progress
-                value: !lambda |-
-                  float dur = id(player_duration).state;
-                  int pct = (int)(x / dur * 100.0f);
-                  if (pct > 100) pct = 100;
-                  return pct;
-          else:
-            - lvgl.widget.hide: mp_bar_progress
-
-  # Track duration -> total (mm:ss) + progress-bar range (bar shows whenever a
-  # duration exists; a missing position simply renders 0%).
-  - platform: homeassistant
-    id: player_duration
-    entity_id: media_player.esp_media_player
-    attribute: media_duration
-    on_value:
-      - lvgl.widget.show: mp_lbl_total
-      - lvgl.label.update:
-          id: mp_lbl_total
-          text: !lambda |-
-            int t = (int)x;
-            char buf[16];
-            snprintf(buf, sizeof(buf), "%d:%02d", t / 60, t % 60);
-            return buf;
-      - lvgl.widget.show: mp_bar_progress
-      - lvgl.bar.update:
-          id: mp_bar_progress
-          value: !lambda |-
-            float pos = id(player_position).has_state() ? id(player_position).state : 0.0f;
-            int pct = (int)(pos / x * 100.0f);
-            if (pct > 100) pct = 100;
-            return pct;
+  # Track position/duration -> progress bar + elapsed/total labels are
+  # temporarily disabled together with the widgets (see page_now_playing.yaml).
+  # Kept commented for easy restoration.
+  # - platform: homeassistant
+  #   id: player_position
+  #   entity_id: media_player.esp_media_player
+  #   attribute: media_position
+  #   on_value:
+  #     - lvgl.widget.show: mp_lbl_elapsed
+  #     - lvgl.label.update:
+  #         id: mp_lbl_elapsed
+  #         text: !lambda |-
+  #           int t = (int)x;
+  #           char buf[16];
+  #           snprintf(buf, sizeof(buf), "%d:%02d", t / 60, t % 60);
+  #           return buf;
+  #     - if:
+  #         condition:
+  #           lambda: 'return id(player_duration).has_state() && id(player_duration).state > 0.0f;'
+  #         then:
+  #           - lvgl.widget.show: mp_bar_progress
+  #           - lvgl.bar.update:
+  #               id: mp_bar_progress
+  #               value: !lambda |-
+  #                 float dur = id(player_duration).state;
+  #                 int pct = (int)(x / dur * 100.0f);
+  #                 if (pct > 100) pct = 100;
+  #                 return pct;
+  #         else:
+  #           - lvgl.widget.hide: mp_bar_progress
+  # - platform: homeassistant
+  #   id: player_duration
+  #   entity_id: media_player.esp_media_player
+  #   attribute: media_duration
+  #   on_value:
+  #     - lvgl.widget.show: mp_lbl_total
+  #     - lvgl.label.update:
+  #         id: mp_lbl_total
+  #         text: !lambda |-
+  #           int t = (int)x;
+  #           char buf[16];
+  #           snprintf(buf, sizeof(buf), "%d:%02d", t / 60, t % 60);
+  #           return buf;
+  #     - lvgl.widget.show: mp_bar_progress
+  #     - lvgl.bar.update:
+  #         id: mp_bar_progress
+  #         value: !lambda |-
+  #           float pos = id(player_position).has_state() ? id(player_position).state : 0.0f;
+  #           int pct = (int)(pos / x * 100.0f);
+  #           if (pct > 100) pct = 100;
+  #           return pct;
 
   # Local WiFi RSSI (dBm) - feeds the Info/Settings page strength icon + dBm
   # label (refresh_settings_info script in esp-web-radio-page_settings.yaml).

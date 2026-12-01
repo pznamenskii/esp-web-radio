@@ -88,10 +88,19 @@ switch:
       - logger.log: "[UI] DAC Mute switch ON (hardware mute)"
       - lambda: 'id(volume_muted) = true;'
       - lambda: 'lv_obj_set_style_text_color(id(mp_lbl_mute_icon), lv_color_hex(${color_accent}), 0);'
+      # ISSUE FIX: also put the media player into the muted state. Without this,
+      # toggling DAC Mute in HA only flipped the hardware GPIO + UI mirror, so
+      # the device mute button (which issues media_player.unmute) was a no-op and
+      # could never clear the mute. The call is idempotent: when this switch was
+      # turned on by on_mute, the player is already muted and no event fires.
+      - media_player.mute:
+          id: esp_media_player
     on_turn_off:
       - logger.log: "[UI] DAC Mute switch OFF (hardware unmute)"
       - lambda: 'id(volume_muted) = false;'
       - lambda: 'lv_obj_set_style_text_color(id(mp_lbl_mute_icon), lv_color_hex(${color_text_muted}), 0);'
+      - media_player.unmute:
+          id: esp_media_player
 
 # ──────────────────────────────────────
 # HTTP media source: required for native (no-HA) playback of stream URLs.
@@ -165,19 +174,17 @@ media_player:
       - logger.log: "media player idle"
       - lambda: 'id(player_playing) = false;'
       - lvgl.widget.hide: mp_visualizer
-      # Imp 7/8: on stop HA clears media_position/media_duration (sensors go
-      # unknown and never fire again), so the time labels + progress bar are
-      # hidden here; the position/duration on_value handlers re-show them.
-      - lvgl.widget.hide: mp_lbl_elapsed
-      - lvgl.widget.hide: mp_lbl_total
-      - lvgl.widget.hide: mp_bar_progress
-      # ISSUE 2 FIX: also hide the metadata labels on stop. A stream without
+      # Progress/time widgets are temporarily disabled (see page_now_playing).
+      # - lvgl.widget.hide: mp_lbl_elapsed
+      # - lvgl.widget.hide: mp_lbl_total
+      # - lvgl.widget.hide: mp_bar_progress
+      # ISSUE 2 FIX: hide the metadata labels on stop. A stream without
       # artist/track/art must not leave the previous stream's values on screen;
       # they are cleared on the next media_content_id change and re-shown by
       # their on_value handlers when real metadata arrives.
       - lvgl.widget.hide: mp_now_playing_artist
       - lvgl.widget.hide: mp_now_playing_track
-      - lvgl.widget.hide: mp_now_playing_art
+      # mp_now_playing_art removed with the new layout.
       - lvgl.label.update:
           id: mp_lbl_play_icon
           text: ${text_play}

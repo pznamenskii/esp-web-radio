@@ -55,6 +55,12 @@ class SpectrumViz : public Component {
   std::function<lv_obj_t *()> bar_getters_[NUM_BARS];
   float viz_smooth_[NUM_BARS] = {0.0f};
 
+  // Geometry resolved from the parent strip on every tick (the strip is now
+  // 472x144, so the old hardcoded 75/70 px values no longer apply). Kept as
+  // members so set_bar_height() and the dB scaling agree.
+  int strip_height_{75};
+  int max_bar_height_{70};
+
   // TEMPORARY validation-log state (remove together with the [VIZ] log in
   // tick() once the new dB scale is confirmed): tick counter for rate limiting
   // (1 line per 5 s) and the last rendered bar heights for the log line.
