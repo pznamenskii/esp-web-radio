@@ -129,7 +129,7 @@ lvgl:
                   x: 4
                   y: 84
                   width: 472
-                  height: 144
+                  height: 140
                   pad_all: 0
                   scrollbar_mode: "OFF"
                   # Imp 4: shown only while playing (driven by the media_player
@@ -435,7 +435,7 @@ lvgl:
                   id: mp_controls
                   styles: controls_row
                   x: 0
-                  y: 234
+                  y: 229
                   width: 480
                   height: 60
                   pad_all: 0
@@ -760,7 +760,7 @@ interval:
       - if:
           condition:
             and:
-              - lambda: 'return id(visualizer_enabled) && !lv_obj_has_flag(id(mp_visualizer), LV_OBJ_FLAG_HIDDEN);'
+              - lambda: 'return id(visualizer_enabled) && !lv_obj_is_hidden(id(mp_visualizer));'
               - not:
                   - lvgl.is_paused
           then:

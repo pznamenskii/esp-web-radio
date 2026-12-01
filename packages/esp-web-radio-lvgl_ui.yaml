@@ -392,22 +392,22 @@ script:
       # ── Grid height + station_total from the visible slots (2 cols, 56 px) ──
       - lambda: |-
           int visible = 0;
-          if (!lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_2), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_3), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_4), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_5), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_6), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_7), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_8), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_9), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_10), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_11), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_12), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_13), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_14), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_15), LV_OBJ_FLAG_HIDDEN)) visible++;
-          if (!lv_obj_has_flag(id(st_btn_16), LV_OBJ_FLAG_HIDDEN)) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_1))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_2))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_3))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_4))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_5))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_6))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_7))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_8))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_9))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_10))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_11))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_12))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_13))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_14))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_15))) visible++;
+          if (!lv_obj_is_hidden(id(st_btn_16))) visible++;
           id(station_total) = visible;
           if (id(current_station) < 1) id(current_station) = 1;
           if (visible > 0 && id(current_station) > visible) id(current_station) = visible;
@@ -426,19 +426,9 @@ script:
             - 'id(station_total)'
             - 'id(station_1_name).has_state()'
             - 'id(station_1_name).has_state() ? id(station_1_name).state.c_str() : "<none>"'
-      # ISSUE 4 diagnostic: page scroll metrics + whether the boot flag fix was
-      # applied. sb/st > 0 means the page CAN scroll; chain/scr flags show the
-      # recursive fix state on a station button.
-      - lambda: |-
-          lv_obj_t *pg = id(page_stations)->obj;
-          ESP_LOGD("diag", "SCROLLDBG scrollable=%d sb=%d st=%d page_h=%d grid_h=%d btn1_chain=%d btn1_scr=%d",
-                   (int) lv_obj_has_flag(pg, LV_OBJ_FLAG_SCROLLABLE),
-                   (int) lv_obj_get_scroll_bottom(pg),
-                   (int) lv_obj_get_scroll_top(pg),
-                   (int) lv_obj_get_height(pg),
-                   (int) lv_obj_get_height(id(st_grid)),
-                   (int) lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_SCROLL_CHAIN),
-                   (int) lv_obj_has_flag(id(st_btn_1), LV_OBJ_FLAG_SCROLLABLE));
+      # SCROLLDBG diagnostic removed: page scrolling is handled by the explicit
+      # on_swipe_up/down handlers, so the flag/scroll-metric dump is no longer
+      # needed (and it used deprecated lv_obj_has_flag()).
       # Keep the Now Playing logo in sync when the favorites/images refresh.
       - script.execute: update_now_playing_logo
 
@@ -535,7 +525,9 @@ script:
                   if (!id(selected_name).empty()) return id(selected_name).c_str();
                   // Name not (yet) known - keep the current label text
                   return lv_label_get_text(id(mp_station_title));
-            # Left-column station logo for the selected station.
+            # Device-initiated playback is always a known station -> allow the
+            # Now Playing logo, then refresh it for the selected slot.
+            - lambda: 'id(now_playing_is_favorite) = true;'
             - script.execute: update_now_playing_logo
             - lvgl.page.show: ${homepage}   # back to Now Playing after selection
             - lambda: 'id(current_page) = 0;'
@@ -707,7 +699,7 @@ interval:
       - if:
           condition:
             and:
-              - lambda: 'return !lv_obj_has_flag(id(boot_screen), LV_OBJ_FLAG_HIDDEN);'
+              - lambda: 'return !lv_obj_is_hidden(id(boot_screen));'
               - not:
                   - lvgl.is_paused
           then:

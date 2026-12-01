@@ -783,6 +783,13 @@ script:
   - id: update_now_playing_logo
     then:
       - lambda: |-
+          // Only show a station logo when the current playback is a known
+          // favorite/station. Arbitrary MA streams must not keep the previous
+          // station's logo.
+          if (!id(now_playing_is_favorite)) {
+            lv_obj_set_hidden(id(mp_station_logo_pic), true);
+            return;
+          }
           std::string key;
           int s = id(current_station);
           if (s == 1 && id(station_1_img).has_state()) key = id(station_1_img).state;
@@ -805,11 +812,11 @@ script:
             auto *img = id(logo_mapping).get(key);
             if (img != nullptr) {
               lv_image_set_src(id(mp_station_logo_pic), img);
-              lv_obj_clear_flag(id(mp_station_logo_pic), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(id(mp_station_logo_pic), false);
               return;
             }
           }
-          lv_obj_add_flag(id(mp_station_logo_pic), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(id(mp_station_logo_pic), true);
 
   # ---------------------------------------------------------------------------
   # ISSUE 1 FIX: resolve the big Now Playing title for MA-originated playback.
@@ -828,23 +835,24 @@ script:
       - lambda: |-
           std::string cid = id(ma_media_content_id).has_state() ? id(ma_media_content_id).state : std::string();
           std::string name;
+          id(now_playing_is_favorite) = false;
           if (!cid.empty()) {
-            if (id(station_1_url).has_state() && cid == id(station_1_url).state) { id(current_station) = 1; if (id(station_1_name).has_state()) name = id(station_1_name).state; }
-            if (id(station_2_url).has_state() && cid == id(station_2_url).state) { id(current_station) = 2; if (id(station_2_name).has_state()) name = id(station_2_name).state; }
-            if (id(station_3_url).has_state() && cid == id(station_3_url).state) { id(current_station) = 3; if (id(station_3_name).has_state()) name = id(station_3_name).state; }
-            if (id(station_4_url).has_state() && cid == id(station_4_url).state) { id(current_station) = 4; if (id(station_4_name).has_state()) name = id(station_4_name).state; }
-            if (id(station_5_url).has_state() && cid == id(station_5_url).state) { id(current_station) = 5; if (id(station_5_name).has_state()) name = id(station_5_name).state; }
-            if (id(station_6_url).has_state() && cid == id(station_6_url).state) { id(current_station) = 6; if (id(station_6_name).has_state()) name = id(station_6_name).state; }
-            if (id(station_7_url).has_state() && cid == id(station_7_url).state) { id(current_station) = 7; if (id(station_7_name).has_state()) name = id(station_7_name).state; }
-            if (id(station_8_url).has_state() && cid == id(station_8_url).state) { id(current_station) = 8; if (id(station_8_name).has_state()) name = id(station_8_name).state; }
-            if (id(station_9_url).has_state() && cid == id(station_9_url).state) { id(current_station) = 9; if (id(station_9_name).has_state()) name = id(station_9_name).state; }
-            if (id(station_10_url).has_state() && cid == id(station_10_url).state) { id(current_station) = 10; if (id(station_10_name).has_state()) name = id(station_10_name).state; }
-            if (id(station_11_url).has_state() && cid == id(station_11_url).state) { id(current_station) = 11; if (id(station_11_name).has_state()) name = id(station_11_name).state; }
-            if (id(station_12_url).has_state() && cid == id(station_12_url).state) { id(current_station) = 12; if (id(station_12_name).has_state()) name = id(station_12_name).state; }
-            if (id(station_13_url).has_state() && cid == id(station_13_url).state) { id(current_station) = 13; if (id(station_13_name).has_state()) name = id(station_13_name).state; }
-            if (id(station_14_url).has_state() && cid == id(station_14_url).state) { id(current_station) = 14; if (id(station_14_name).has_state()) name = id(station_14_name).state; }
-            if (id(station_15_url).has_state() && cid == id(station_15_url).state) { id(current_station) = 15; if (id(station_15_name).has_state()) name = id(station_15_name).state; }
-            if (id(station_16_url).has_state() && cid == id(station_16_url).state) { id(current_station) = 16; if (id(station_16_name).has_state()) name = id(station_16_name).state; }
+            if (id(station_1_url).has_state() && cid == id(station_1_url).state) { id(current_station) = 1; id(now_playing_is_favorite) = true; if (id(station_1_name).has_state()) name = id(station_1_name).state; }
+            if (id(station_2_url).has_state() && cid == id(station_2_url).state) { id(current_station) = 2; id(now_playing_is_favorite) = true; if (id(station_2_name).has_state()) name = id(station_2_name).state; }
+            if (id(station_3_url).has_state() && cid == id(station_3_url).state) { id(current_station) = 3; id(now_playing_is_favorite) = true; if (id(station_3_name).has_state()) name = id(station_3_name).state; }
+            if (id(station_4_url).has_state() && cid == id(station_4_url).state) { id(current_station) = 4; id(now_playing_is_favorite) = true; if (id(station_4_name).has_state()) name = id(station_4_name).state; }
+            if (id(station_5_url).has_state() && cid == id(station_5_url).state) { id(current_station) = 5; id(now_playing_is_favorite) = true; if (id(station_5_name).has_state()) name = id(station_5_name).state; }
+            if (id(station_6_url).has_state() && cid == id(station_6_url).state) { id(current_station) = 6; id(now_playing_is_favorite) = true; if (id(station_6_name).has_state()) name = id(station_6_name).state; }
+            if (id(station_7_url).has_state() && cid == id(station_7_url).state) { id(current_station) = 7; id(now_playing_is_favorite) = true; if (id(station_7_name).has_state()) name = id(station_7_name).state; }
+            if (id(station_8_url).has_state() && cid == id(station_8_url).state) { id(current_station) = 8; id(now_playing_is_favorite) = true; if (id(station_8_name).has_state()) name = id(station_8_name).state; }
+            if (id(station_9_url).has_state() && cid == id(station_9_url).state) { id(current_station) = 9; id(now_playing_is_favorite) = true; if (id(station_9_name).has_state()) name = id(station_9_name).state; }
+            if (id(station_10_url).has_state() && cid == id(station_10_url).state) { id(current_station) = 10; id(now_playing_is_favorite) = true; if (id(station_10_name).has_state()) name = id(station_10_name).state; }
+            if (id(station_11_url).has_state() && cid == id(station_11_url).state) { id(current_station) = 11; id(now_playing_is_favorite) = true; if (id(station_11_name).has_state()) name = id(station_11_name).state; }
+            if (id(station_12_url).has_state() && cid == id(station_12_url).state) { id(current_station) = 12; id(now_playing_is_favorite) = true; if (id(station_12_name).has_state()) name = id(station_12_name).state; }
+            if (id(station_13_url).has_state() && cid == id(station_13_url).state) { id(current_station) = 13; id(now_playing_is_favorite) = true; if (id(station_13_name).has_state()) name = id(station_13_name).state; }
+            if (id(station_14_url).has_state() && cid == id(station_14_url).state) { id(current_station) = 14; id(now_playing_is_favorite) = true; if (id(station_14_name).has_state()) name = id(station_14_name).state; }
+            if (id(station_15_url).has_state() && cid == id(station_15_url).state) { id(current_station) = 15; id(now_playing_is_favorite) = true; if (id(station_15_name).has_state()) name = id(station_15_name).state; }
+            if (id(station_16_url).has_state() && cid == id(station_16_url).state) { id(current_station) = 16; id(now_playing_is_favorite) = true; if (id(station_16_name).has_state()) name = id(station_16_name).state; }
           }
           if (name.empty() && id(ma_media_album).has_state() && !id(ma_media_album).state.empty()) name = id(ma_media_album).state;
           if (name.empty() && id(now_playing_track).has_state() && !id(now_playing_track).state.empty()) name = id(now_playing_track).state;
@@ -952,6 +960,13 @@ globals:
     type: std::string
     restore_value: no
     initial_value: '""'
+  # True while the current playback is a known station/favorite (device
+  # play_station or an MA media_content_id matching station_N_uri). False for
+  # arbitrary MA streams -> update_now_playing_logo hides the station logo.
+  - id: now_playing_is_favorite
+    type: bool
+    restore_value: no
+    initial_value: "false"
   # True while a Home Assistant client is connected; selects `esptime` for the
   # title-bar clock (see `update_clock` script).
   - id: ha_connected

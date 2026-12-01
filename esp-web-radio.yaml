@@ -82,11 +82,13 @@ esphome:
     # ancestor when the pressed object carries the SCROLL_CHAIN flag; ESPHome
     # does not set it, so the innermost button/row/container swallowed the
     # gesture. Walk every descendant of the scrollable pages and:
-    #   - remove SCROLLABLE (so the widget itself never scrolls), and
-    #   - add SCROLL_CHAIN (so the gesture climbs to the page).
+    #   - clear SCROLLABLE (so the widget itself never scrolls), and
+    #   - set SCROLL_CHAIN (so the gesture climbs to the page).
     # Sliders and switches are skipped for SCROLLABLE removal because they use
     # their own press/drag handling (volume sliders, visualizer switch).
     # Result: exactly one scroll object per page - the page itself.
+    # The flags are set via lv_obj_set_flag() (the non-deprecated generic
+    # setter) instead of lv_obj_add_flag()/lv_obj_remove_flag().
     # -------------------------------------------------------------------------
     - lambda: |-
         auto fix_scroll = [](auto &&self, lv_obj_t *obj) -> void {
@@ -94,29 +96,65 @@ esphome:
           for (uint32_t i = 0; i < n; i++) {
             lv_obj_t *c = lv_obj_get_child(obj, i);
             if (!lv_obj_check_type(c, &lv_slider_class) && !lv_obj_check_type(c, &lv_switch_class)) {
-              lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+              lv_obj_set_flag(c, LV_OBJ_FLAG_SCROLLABLE, false);
             }
-            lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLL_CHAIN);
+            lv_obj_set_flag(c, LV_OBJ_FLAG_SCROLL_CHAIN, true);
             self(self, c);
           }
         };
+        // ── DIAGNOSTIC (temporary): who can consume a horizontal drag? ────────
+        // LVGL's indev_gesture() returns immediately while pointer.scroll_obj is
+        // set, i.e. a scrollable object "owns" the press and LV_EVENT_GESTURE is
+        // never emitted -> on_swipe_left/right never fire. Logged BEFORE the fix
+        // below so the next device log pinpoints the culprit (non-zero L/R means
+        // horizontal overflow = drag thief).
+        auto dump_scroll = [](const char *name, lv_obj_t *o) {
+          if (o == nullptr) {
+            ESP_LOGI("diag", "SCROLLDIAG %s: null", name);
+            return;
+          }
+          ESP_LOGI("diag", "SCROLLDIAG %s dir=%d L=%d R=%d T=%d B=%d", name, (int) lv_obj_get_scroll_dir(o),
+                   (int) lv_obj_get_scroll_left(o), (int) lv_obj_get_scroll_right(o),
+                   (int) lv_obj_get_scroll_top(o), (int) lv_obj_get_scroll_bottom(o));
+        };
+        dump_scroll("np_page", id(page_now_playing)->obj);
+        dump_scroll("mp_card", id(mp_card));
+        dump_scroll("mp_logo", id(mp_station_logo));
+        dump_scroll("mp_viz", id(mp_visualizer));
+        dump_scroll("mp_ctl", id(mp_controls));
+        dump_scroll("vol_popup", id(volume_popup));
+        dump_scroll("title", id(mp_station_title));
+        dump_scroll("artist", id(mp_now_playing_artist));
+        dump_scroll("track", id(mp_now_playing_track));
+
         // LvPageType wraps the actual LVGL screen in its public `obj` member.
         fix_scroll(fix_scroll, id(page_stations)->obj);
         fix_scroll(fix_scroll, id(page_settings)->obj);
-        // Explicitly make both pages scrollable in all directions and log the
-        // child counts so the log confirms this boot pass ran after the widget
-        // tree was built.
+        // Now Playing needs NO scrolling at all (fixed 480x320 layout), so it is
+        // excluded from scrolling entirely. Regression after the Now Playing
+        // redesign: the new/enlarged `obj` widgets (mp_station_logo, the 140 px
+        // mp_visualizer with its 16 bar objects, mp_controls) are SCROLLABLE by
+        // LVGL default, so a horizontal drag starting over them was consumed by
+        // scroll and the page swipe handlers stopped firing. Clearing the flag on
+        // every descendant restores the pre-redesign behaviour.
+        fix_scroll(fix_scroll, id(page_now_playing)->obj);
+        lv_obj_set_flag(id(page_now_playing)->obj, LV_OBJ_FLAG_SCROLLABLE, false);
+        lv_obj_set_scroll_dir(id(page_now_playing)->obj, LV_DIR_NONE);
+        // Vertical-only page scrolling: horizontal drags must NOT be consumed by
+        // scroll, otherwise the page swipe handlers stop firing (page navigation
+        // regression). Vertical scroll is still used by on_swipe_up/down.
         lv_obj_t *pg_st = id(page_stations)->obj;
         lv_obj_t *pg_se = id(page_settings)->obj;
-        lv_obj_add_flag(pg_st, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_add_flag(pg_se, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_set_scroll_dir(pg_st, LV_DIR_ALL);
-        lv_obj_set_scroll_dir(pg_se, LV_DIR_ALL);
+        lv_obj_set_flag(pg_st, LV_OBJ_FLAG_SCROLLABLE, true);
+        lv_obj_set_flag(pg_se, LV_OBJ_FLAG_SCROLLABLE, true);
+        lv_obj_set_scroll_dir(pg_st, LV_DIR_VER);
+        lv_obj_set_scroll_dir(pg_se, LV_DIR_VER);
         lv_obj_set_scrollbar_mode(pg_st, LV_SCROLLBAR_MODE_AUTO);
         lv_obj_set_scrollbar_mode(pg_se, LV_SCROLLBAR_MODE_AUTO);
-        ESP_LOGD("diag", "SCROLLFIX st_children=%u se_children=%u",
+        ESP_LOGD("diag", "SCROLLFIX st_children=%u se_children=%u np_children=%u",
                  (unsigned) lv_obj_get_child_count(pg_st),
-                 (unsigned) lv_obj_get_child_count(pg_se));
+                 (unsigned) lv_obj_get_child_count(pg_se),
+                 (unsigned) lv_obj_get_child_count(id(page_now_playing)->obj));
 
   platformio_options:
     upload_speed: 921600

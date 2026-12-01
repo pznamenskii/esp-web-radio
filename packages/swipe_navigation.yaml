@@ -22,7 +22,16 @@ on_swipe_left:
         not:
           - wifi.ap_active
       then:
-        - lambda: 'lv_indev_wait_release(lv_indev_get_act());'
+        # DIAG (temporary): proves whether LVGL produced the gesture at all.
+        # If this line never appears while swiping, the drag is being consumed
+        # by a scroll object (or the touch driver emits a false release) - see
+        # the SCROLLDIAG boot line and the [TCH] logs.
+        - logger.log: "[SWIPE] left gesture -> next page"
+        # Null-safe: lv_indev_wait_release() dereferences the indev, so a NULL
+        # from lv_indev_get_act() would abort instead of being a no-op.
+        - lambda: |-
+            auto *indev = lv_indev_get_act();
+            if (indev != nullptr) lv_indev_wait_release(indev);
         - lvgl.page.next:
             animation: OUT_LEFT
             time: 300ms
@@ -35,7 +44,11 @@ on_swipe_right:
         not:
           - wifi.ap_active
       then:
-        - lambda: 'lv_indev_wait_release(lv_indev_get_act());'
+        # DIAG (temporary): see on_swipe_left.
+        - logger.log: "[SWIPE] right gesture -> previous page"
+        - lambda: |-
+            auto *indev = lv_indev_get_act();
+            if (indev != nullptr) lv_indev_wait_release(indev);
         - lvgl.page.previous:
             animation: OUT_RIGHT
             time: 300ms
