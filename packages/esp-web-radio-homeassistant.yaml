@@ -290,8 +290,19 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_1
+            # Compiled logo present -> normal tinted slot.
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_1), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_1
+            # No compiled logo: playlists get a filled accent slot as marker
+            # (no extra LVGL widget - the 16-label approach caused a boot crash).
+            - if:
+                condition:
+                  lambda: 'return id(station_1_url).has_state() && id(station_1_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_1), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_1), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_2_img
@@ -309,8 +320,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_2
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_2), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_2
+            - if:
+                condition:
+                  lambda: 'return id(station_2_url).has_state() && id(station_2_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_2), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_2), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_3_img
@@ -328,8 +347,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_3
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_3), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_3
+            - if:
+                condition:
+                  lambda: 'return id(station_3_url).has_state() && id(station_3_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_3), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_3), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_4_img
@@ -347,8 +374,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_4
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_4), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_4
+            - if:
+                condition:
+                  lambda: 'return id(station_4_url).has_state() && id(station_4_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_4), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_4), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_5_img
@@ -366,8 +401,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_5
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_5), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_5
+            - if:
+                condition:
+                  lambda: 'return id(station_5_url).has_state() && id(station_5_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_5), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_5), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_6_img
@@ -385,8 +428,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_6
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_6), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_6
+            - if:
+                condition:
+                  lambda: 'return id(station_6_url).has_state() && id(station_6_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_6), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_6), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_7_img
@@ -404,8 +455,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_7
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_7), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_7
+            - if:
+                condition:
+                  lambda: 'return id(station_7_url).has_state() && id(station_7_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_7), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_7), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_8_img
@@ -423,8 +482,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_8
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_8), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_8
+            - if:
+                condition:
+                  lambda: 'return id(station_8_url).has_state() && id(station_8_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_8), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_8), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_9_img
@@ -442,8 +509,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_9
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_9), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_9
+            - if:
+                condition:
+                  lambda: 'return id(station_9_url).has_state() && id(station_9_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_9), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_9), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_10_img
@@ -461,8 +536,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_10
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_10), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_10
+            - if:
+                condition:
+                  lambda: 'return id(station_10_url).has_state() && id(station_10_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_10), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_10), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_11_img
@@ -480,8 +563,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_11
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_11), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_11
+            - if:
+                condition:
+                  lambda: 'return id(station_11_url).has_state() && id(station_11_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_11), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_11), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_12_img
@@ -499,8 +590,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_12
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_12), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_12
+            - if:
+                condition:
+                  lambda: 'return id(station_12_url).has_state() && id(station_12_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_12), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_12), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_13_img
@@ -518,8 +617,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_13
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_13), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_13
+            - if:
+                condition:
+                  lambda: 'return id(station_13_url).has_state() && id(station_13_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_13), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_13), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_14_img
@@ -537,8 +644,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_14
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_14), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_14
+            - if:
+                condition:
+                  lambda: 'return id(station_14_url).has_state() && id(station_14_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_14), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_14), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_15_img
@@ -556,8 +671,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_15
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_15), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_15
+            - if:
+                condition:
+                  lambda: 'return id(station_15_url).has_state() && id(station_15_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_15), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_15), LV_OPA_20, 0);'
 
   - platform: homeassistant
     id: station_16_img
@@ -575,8 +698,16 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_16
+            - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_16), LV_OPA_20, 0);'
           else:
             - lvgl.widget.hide: st_logo_pic_16
+            - if:
+                condition:
+                  lambda: 'return id(station_16_url).has_state() && id(station_16_url).state.rfind("library://playlist/", 0) == 0;'
+                then:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_16), LV_OPA_COVER, 0);'
+                else:
+                  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_16), LV_OPA_20, 0);'
 
   # Player state -> play/pause glyph on the central button (also mirrored by
   # the native media_player play-state triggers in esp-web-radio-audio.yaml;

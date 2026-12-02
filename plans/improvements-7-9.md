@@ -98,48 +98,46 @@ flowchart LR
    {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[N]['name']) | slugify) ~ '.png')
       if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > N) else '' }}
    ```
-   Пустой/неизвестный image → tinted-плейсхолдер; для плейлиста поверх него
-   показывается нота (см. 4.4). Статические логотипы для плейлистов
-   синхронизируются тем же `tools/sync_ma_favorites.py`.
+   Пустой/неизвестный image → tinted-плейсхолдер; для плейлиста он заливается
+   акцентным цветом (style-only, без новых виджетов — см. 4.4). Статические
+   логотипы для плейлистов синхронизируются тем же
+   `tools/sync_ma_favorites.py`.
 7. Обновить шапку файла: сенсор теперь зеркало «радио + плейлисты», `limit: 16`
    относится к каждому типу, итог обрезается до 16.
 
 ### 4.3 [`packages/esp-web-radio-page_stations.yaml`](../packages/esp-web-radio-page_stations.yaml:53)
 
 - Заголовок `st_title`: `text: "Библиотека"`.
-- В каждый `st_logo_N` (16 слотов) добавить скрытый label (показывается, только
-  если у плейлиста нет скомпилированного логотипа):
-  ```yaml
-  - label:
-      id: st_note_N
-      align: CENTER
-      text: "${text_equalizer}"
-      text_font: menu24
-      text_color: ${color_accent}
-      hidden: true
-  ```
+- **Новых виджетов не добавлять.** Первая реализация с 16 label `st_note_N`
+  вызывала boot-crash `LoadStoreAlignment` (см. §7), поэтому маркер плейлиста
+  сделан только стилем уже существующего `st_logo_N`: если скомпилированного
+  логотипа нет и URI начинается с `library://playlist/`, слот заливается
+  акцентным цветом (`bg_opa: COVER`), иначе возвращается обычная прозрачность
+  (`LV_OPA_20`). Логика живёт в 16 обработчиках `station_N_img`
+  ([`packages/esp-web-radio-homeassistant.yaml`](../packages/esp-web-radio-homeassistant.yaml)).
 - Комментарий в шапке: список = радиостанции, затем плейлисты; плейлист
-  определяется по префиксу URI `library://playlist/`, для него показывается
-  нота, а `st_logo_pic_N` принудительно скрывается.
+  определяется по префиксу URI `library://playlist/`.
 
 ### 4.4 [`packages/esp-web-radio-lvgl_ui.yaml`](../packages/esp-web-radio-lvgl_ui.yaml:188) — `refresh_stations`
 
-После блока show/hide каждого слота добавить обработку типа:
+Маркер плейлиста реализован **в 16 обработчиках `station_N_img`**
+(`esp-web-radio-homeassistant.yaml`), без изменения `refresh_stations` и без
+новых виджетов:
 ```yaml
-- if:
-    condition:
-      lambda: 'return id(station_N_url).has_state() && id(station_N_url).state.rfind("library://playlist/", 0) == 0;'
-    then:
-      - lvgl.widget.show: st_note_N
-      - lvgl.widget.hide: st_logo_pic_N
-    else:
-      - lvgl.widget.hide: st_note_N
+then:   # скомпилированный логотип найден
+  - lvgl.image.update: { id: st_logo_pic_N, src: { mapping: logo_mapping, value: !lambda 'return x;' } }
+  - lvgl.widget.show: st_logo_pic_N
+  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_N), LV_OPA_20, 0);'
+else:   # логотипа нет
+  - lvgl.widget.hide: st_logo_pic_N
+  - if:
+      condition:
+        lambda: 'return id(station_N_url).has_state() && id(station_N_url).state.rfind("library://playlist/", 0) == 0;'
+      then:
+        - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_N), LV_OPA_COVER, 0);'
+      else:
+        - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_N), LV_OPA_20, 0);'
 ```
-- Показ ноты учитывает наличие логотипа:
-  `is_playlist && !(station_N_img.has_state() && logo_mapping.get(state) != nullptr)`.
-  Те же правила применяются в 16 обработчиках `station_N_img`
-  (`esp-web-radio-homeassistant.yaml`): при найденном логотипе нота скрывается,
-  при отсутствии — показывается для плейлиста и скрывается для радио.
 - `station_total` уже считается по видимым слотам — менять не нужно.
 - В `api.on_client_connected` (после `id(ha_connected) = true;`) и
   `api.on_client_disconnected` (после `id(ha_connected) = false;`) добавить
@@ -227,8 +225,8 @@ flowchart LR
 ## 6. Чеклист валидации (Code mode)
 
 1. `python tests/yaml_syntax_check.py` — синтаксис всех YAML.
-2. grep: `ma_radio_favorites` (привязки не разъехались), `st_note_`, `prev_next_enabled`, `update_transport_state`.
-3. Ручная проверка объединённого конфига: нет дублей `id`, все 16 `st_note_N` объявлены, все 16 слотов обрабатываются в `refresh_stations`.
+2. grep: `ma_radio_favorites` (привязки не разъехались), `prev_next_enabled`, `update_transport_state`, `library://playlist/`.
+3. Ручная проверка объединённого конфига: нет дублей `id`, все 16 обработчиков `station_N_img` применяют style-only маркер, новых виджетов нет.
 4. На устройстве: метка «Выбери поток»; плейлисты видны после радиостанций; тап плейлиста играет; prev/next серые во время радио и в простое, активны на плейлисте/стриме MA; offline — всегда серые; навигация по станциям остаётся через страницу «Библиотека».
 
 ## 7. Диагностика boot-crash (LoadStoreAlignment)
@@ -245,8 +243,9 @@ flowchart LR
 - остальные изменения (плейлисты в библиотеке, `update_transport_state`,
   guard prev/next) сохранены.
 
-Если сборка загрузится — причина в новых LVGL-виджетах; маркер плейлиста
-нужно реализовать без создания новых виджетов (например, подставлять
-скомпилированный логотип-заглушку через существующий `st_logo_pic_N`).
-Если не загрузится — следующая бисекция уберёт boot-вызов
-`update_transport_state`.
+Результат: сборка без `st_note_N` стартовала, все `bootstep:` прошли
+(`no_crash.txt`). **Причина подтверждена — создание 16 дополнительных
+LVGL-виджетов.** Итоговое решение: маркер плейлиста реализован style-only
+через существующий `st_logo_N` (`bg_opa`), без новых виджетов; boot-маркеры
+удалены. Это же объясняет, почему проблема не зависела от версии ESPHome
+(2026.11.1/2026.11.2/2026.12.2) и от чистого билда.
