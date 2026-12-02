@@ -475,6 +475,12 @@ script:
             if (s == 3) { id(selected_url) = "${offline_station_3_url}"; id(selected_name) = "${offline_station_3_name}"; }
             if (s == 4) { id(selected_url) = "${offline_station_4_url}"; id(selected_name) = "${offline_station_4_name}"; }
           }
+      # Remember the last selected stream (URI + name) for boot restore.
+      - lambda: |-
+          if (!id(selected_url).empty()) {
+            id(last_stream_uri) = id(selected_url);
+            id(last_stream_name) = id(selected_name);
+          }
       - if:
           condition:
             lambda: 'return id(selected_url).empty();'
@@ -556,6 +562,9 @@ api:
                 entity_id: script.ma_favorites_refresh
           - delay: 1s
           - script.execute: refresh_stations
+          # Restore the last selected stream once the attributes are present.
+          - delay: 1s
+          - script.execute: restore_last_stream
   on_client_disconnected:
   - logger.log: "HA API disconnected"
   - if:
@@ -714,7 +723,7 @@ interval:
 # ---------------------------------------------------------------------------
 lvgl:
   id: mylvgl
-  rotation: 90 #landscape mode
+  rotation: 270 #landscape mode, flipped 180° (device now stands upside down)
   displays:
     - main_display
   touchscreens:

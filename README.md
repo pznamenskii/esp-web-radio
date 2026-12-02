@@ -30,7 +30,8 @@ ESP32-S3 WiFi internet radio with a 480×320 LVGL touchscreen UI, I2S output to 
   - **Live audio spectrum visualizer** — while playing, the `mp_visualizer` strip animates 16 FFT bands (accent-colored bars) fed by the custom `spectrum_tap` speaker that taps the PCM between the mixer and the I2S DAC (see [Audio visualizer](#audio-visualizer)); the strip (and bars) hide on pause/idle with it
   - Progress bar plus elapsed (`mm:ss`) and total (`mm:ss`) time labels — the whole cluster hides while its data is absent (elapsed needs a media position; total and the bar need a media duration; `on_idle` re-hides everything when the player stops)
   - Transport controls: prev/next track (enabled only while a playlist or a non-radio MA stream plays — disabled for radio stations and idle), play/pause, mute (-/+ with a popup slider)
-- **Library page (Stations)** — a second LVGL page listing every available library item as a button: a dynamic 2×8 grid (up to 16 slots) filled automatically from the MA favorites (`sensor.ma_radio_favorites` attributes — radio stations first, then playlists) while the API is connected, or from the hardcoded offline list when it is not. Empty slots hide automatically; a playlist without a compiled logo is marked by a filled accent logo slot; a vertical scrollbar appears once more than 8 items are active; pressing an item plays it and returns to Now Playing.
+- **Library page (Stations)** — a second LVGL page listing every available library item as a button: a dynamic 2×8 grid (up to 16 slots) filled automatically from the MA favorites (`sensor.ma_radio_favorites` attributes — radio stations first, then playlists) while the API is connected, or from the hardcoded offline list when it is not. Empty slots hide automatically; a playlist without a compiled logo shows the shared accent **equalizer (note) icon** in its logo slot (no extra LVGL widgets); a vertical scrollbar appears once more than 8 items are active; pressing an item plays it and returns to Now Playing.
+- **Last stream restore** — the last selected library item (radio or playlist) is persisted across reboots (`last_stream_uri` / `last_stream_name` globals with `restore_value: yes`) and restored once the HA attributes arrive: `restore_last_stream` matches the saved URI against the current slots and re-runs `play_station`, so the device resumes the same stream after a power cycle. If the item is no longer in the library, the saved URI is cleared.
 - **Info/Settings page** — the third swipeable LVGL page with device info + settings: **WiFi signal level** (signal-strength icon `wifi_25/50/75/100` picked by RSSI thresholds −50/−65/−78 dBm plus a numeric dBm label; driven by the local `wifi_signal` sensor, which measures the ESP32 radio itself — so it also works in wifi-only/no-HA mode), **uptime** (`uptime` + `uptime_human`, formatted days/hours/minutes), **editable startup volume** (a persisted `startup_volume` global shown as a percentage; tapping the row opens a popup slider that stores the value, applies it to the player immediately for audible feedback, and is re-applied at boot as the boot volume — overriding the component-restored live volume), **visualizer toggle** (an LVGL switch bound to the persisted `visualizer_enabled` global that gates the Now Playing spectrum strip: while off the strip never shows even during playback and the animation driver does no work — the FFT/speaker tap keeps running, only the strip + animation are gated), and **last reset reason** (the `debug.reset_reason` text sensor — power-on/software/watchdog/brownout etc.; the reason survives software reboots, so it names what ended the previous session; the row shows only while the sensor has a state). The page scrolls vertically once the 5 rows exceed the viewport (Stations-page scrollbar pattern). Row icons come from `menu24` (cogs, wifi-strength, volume-high, restart) plus one new 24 px glyph `mdi-equalizer` for the visualizer row — negligible flash cost.
 - **No-HA local stations** — with WiFi up but the Home Assistant API unreachable, the Stations page falls back to the built-in list in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml) and playback goes straight to the direct stream URL via the local media player. When HA reconnects, station names and playback routing switch back to Home Assistant automatically.
 - **Home Assistant integration** — encrypted native API; the player, DAC mute switch, and media info are exposed automatically. A status indicator in the top layer (`lbl_hastatus`, `mdi-home-assistant` glyph) appears when a Home Assistant client connects and disappears on disconnect.
@@ -50,7 +51,7 @@ ESP32-S3 WiFi internet radio with a 480×320 LVGL touchscreen UI, I2S output to 
 |---|---|
 | MCU / board | ESP32-S3 (`esp32-s3-devkitc-1`, variant `esp32s3`), **16 MB flash**, ESP-IDF framework |
 | PSRAM | **8 MB octal** PSRAM, 80 MHz — required by the audio pipeline + LVGL (`CONFIG_SPIRAM_FETCH_INSTRUCTIONS`, `CONFIG_SPIRAM_RODATA`) |
-| Display | JC3248W535C 480×320 TFT, **AXS15231B combo driver** (QSPI display + I2C capacitive touch); native panel is 320×480, presented **landscape** via LVGL `rotation: 90` |
+| Display | JC3248W535C 480×320 TFT, **AXS15231B combo driver** (QSPI display + I2C capacitive touch); native panel is 320×480, presented **landscape** via LVGL `rotation: 270` (landscape, rotated 180° — the device is mounted upside down) |
 | Backlight | Dedicated LEDC PWM output on GPIO1 (5 kHz, active high) — the panel driver does **not** manage the backlight. Exposed as a dimmable monochromatic light (`backlight`), restored `ALWAYS_ON` |
 | DAC | PCM5102-style I2S stereo decoder, line-level analog out to an external amplifier |
 | Status sensor | `binary_sensor` (platform `status`) "ESP Media Player Radio Status" |
@@ -271,7 +272,7 @@ Pages and elements should reference **shared styles and color substitutions** (`
 
 ### Layout
 
-Three swipeable pages (480×320 landscape, LVGL `rotation: 90`), declared under `lvgl.pages` and driven by the framework block in [`packages/esp-web-radio-lvgl_ui.yaml`](packages/esp-web-radio-lvgl_ui.yaml): **Now Playing**, **Stations** and **Settings**, plus the locked **AP setup** page (`skip: true`, excluded from `lvgl.page.next/previous`). Swipe gestures (and `page_wrap: true`) cycle Now Playing ↔ Stations ↔ Settings:
+Three swipeable pages (480×320 landscape, LVGL `rotation: 270` — landscape rotated 180° for an upside-down device mount), declared under `lvgl.pages` and driven by the framework block in [`packages/esp-web-radio-lvgl_ui.yaml`](packages/esp-web-radio-lvgl_ui.yaml): **Now Playing**, **Stations** and **Settings**, plus the locked **AP setup** page (`skip: true`, excluded from `lvgl.page.next/previous`). Swipe gestures (and `page_wrap: true`) cycle Now Playing ↔ Stations ↔ Settings:
 
 [`packages/esp-web-radio-page_now_playing.yaml`](packages/esp-web-radio-page_now_playing.yaml) defines `page_now_playing`:
 
@@ -286,7 +287,7 @@ Three swipeable pages (480×320 landscape, LVGL `rotation: 90`), declared under 
 [`packages/esp-web-radio-page_stations.yaml`](packages/esp-web-radio-page_stations.yaml) defines `page_stations`, reachable by a right swipe (or any next-page action):
 
 - Dynamic 2×8 button grid (16 slots `st_btn_1`..`st_btn_16`, title "Библиотека"). The `refresh_stations` script fills each slot's label from the `station_N_name` attributes of `sensor.ma_radio_favorites` while the API is connected, otherwise from the hardcoded `offline_station_N_name` substitutions in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml). The merged list is radio favorites first, then playlist favorites (see [Station list](#station-list-automatic)). Empty slots stay hidden, so the list follows the MA library automatically.
-- Playlists are recognised by the `library://playlist/` URI prefix and use the same compiled `logo_<slug>.png` mapping as radios; without a compiled logo the existing tinted logo slot is filled with the accent color as a marker (style-only — no extra LVGL widgets, see `plans/improvements-7-9.md` §7).
+- Playlists are recognised by the `library://playlist/` URI prefix and use the same compiled `logo_<slug>.png` mapping as radios; without a compiled logo the existing `st_logo_pic_N` image widget is switched to the shared accent **equalizer (note)** icon via `playlist_icon_mapping` (see `plans/improvements-7-9.md` §7). No extra LVGL widgets are created — the 16-label note-glyph variant caused a boot-time LoadStoreAlignment crash.
 - The grid height is set to the number of visible rows × 56 px, so a vertical scrollbar appears automatically once more than 8 items are active; `station_total` (the visible-slot count) is recomputed at the same time.
 - Pressing an item runs the `play_station` script: while connected, playback is routed through Home Assistant to the Music Assistant mirror (`${ma_player_entity}`) using the selected `station_N_uri` attribute (`library://radio/<id>` or `library://playlist/<id>`, playable only via HA/MA — see [Music Assistant](#music-assistant)); in no-HA mode it uses the native `media_player.play_media` action with the direct offline URL; an empty URI skips playback with a warning instead of sending an empty command; the page then returns to Now Playing.
 
@@ -412,6 +413,8 @@ A `globals` entry `current_station` (int, initial `1`, no restore) tracks the ac
 - **Empty selection** — if the selected URI is empty (favorites not loaded yet, slot removed), the script logs a warning and skips the play command instead of sending an empty `media_content_id`.
 
 The `station_1_name` … `station_16_name` attribute sensors feed the Library page through the `refresh_stations` script (also re-run on boot, WiFi connect, and HA API connect/disconnect). While HA is connected, empty names hide their slot; the offline list is used only when HA is disconnected (slots 1–4), and slots 5–16 stay hidden. The merged sensor exposes radio favorites first and playlist favorites in the remaining slots, capped at 16.
+
+The last selected library item is persisted (`last_stream_uri` / `last_stream_name` globals, `restore_value: yes`) and restored after the HA attributes arrive by the `restore_last_stream` script (called from `api.on_client_connected` after `refresh_stations`): it matches the saved URI against the current slots and re-runs `play_station`, so the device resumes the same radio/playlist after a reboot. If the item is gone from the library the saved URI is cleared. Because the slot order can change between boots, only the URI (not the slot number) is persisted.
 
 Prev/next availability is derived by `update_transport_state` ([`packages/esp-web-radio-homeassistant.yaml`](packages/esp-web-radio-homeassistant.yaml)): the buttons are enabled only while `player_playing` is true and the current MA `media_content_id` is **not** `library://radio/...`. Offline playback is always a radio stream, so the buttons stay disabled there; station switching remains available through the Library page.
 
@@ -540,11 +543,17 @@ composites over it. Slots 13–16 have no dedicated compiled image yet and use
 
 The same mapping serves **playlists**: `station_N_image` is derived from the
 merged item name (`logo_<slug>.png`), so a playlist with a compiled icon shows
-it. When no compiled logo resolves, the existing `st_logo_N` slot is filled
-with the accent color as a playlist marker — a style change only, no extra
-LVGL widgets (16 added labels previously caused a boot-time LoadStoreAlignment
-crash). `tools/sync_ma_favorites.py` now syncs both radio and playlist
-favorites (radios first, then playlists, capped at the same 16-slot limit).
+it. When no compiled logo resolves **and** the item URI starts with
+`library://playlist/`, the existing `st_logo_pic_N` image widget is switched to
+the shared accent **equalizer (note)** icon through `playlist_icon_mapping`
+(one 40×40 PNG, [`icons/logo_playlist.png`](icons/logo_playlist.png), generated
+by [`tools/generate_playlist_icon.py`](tools/generate_playlist_icon.py) and
+declared in [`packages/esp-web-radio-playlist_icon.yaml`](packages/esp-web-radio-playlist_icon.yaml)).
+This reuses the existing image widget — no extra LVGL widgets (an earlier
+16-label note-glyph variant caused a boot-time LoadStoreAlignment crash; see
+`plans/improvements-7-9.md` §7). `tools/sync_ma_favorites.py` now syncs both
+radio and playlist favorites (radios first, then playlists, capped at the same
+16-slot limit).
 
 **Why static:** the former `online_image` download pipeline caused two
 abort-crashes (TLS certificate-verification abort against an IP-based

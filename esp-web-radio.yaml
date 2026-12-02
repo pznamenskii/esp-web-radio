@@ -201,6 +201,7 @@ packages:
   homeassistant:  !include esp-web-radio/packages/esp-web-radio-homeassistant.yaml
   offline_stations: !include esp-web-radio/packages/esp-web-radio-offline_stations.yaml
   station_images: !include esp-web-radio/packages/esp-web-radio-station_images.yaml
+  playlist_icon:  !include esp-web-radio/packages/esp-web-radio-playlist_icon.yaml
   lvgl_ui:        !include esp-web-radio/packages/esp-web-radio-lvgl_ui.yaml
   fonts:          !include esp-web-radio/packages/display-fonts.yaml
   colors:         !include esp-web-radio/packages/common-colors.yaml

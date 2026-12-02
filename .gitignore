@@ -12,5 +12,6 @@ secrets_radio.yaml
 .vscode/
 .idea/
 /logs/
+/debug-logs/
 /designer/
 crash.txt

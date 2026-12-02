@@ -110,10 +110,13 @@ flowchart LR
 - Заголовок `st_title`: `text: "Библиотека"`.
 - **Новых виджетов не добавлять.** Первая реализация с 16 label `st_note_N`
   вызывала boot-crash `LoadStoreAlignment` (см. §7), поэтому маркер плейлиста
-  сделан только стилем уже существующего `st_logo_N`: если скомпилированного
-  логотипа нет и URI начинается с `library://playlist/`, слот заливается
-  акцентным цветом (`bg_opa: COVER`), иначе возвращается обычная прозрачность
-  (`LV_OPA_20`). Логика живёт в 16 обработчиках `station_N_img`
+  переиспользует уже существующий image-виджет `st_logo_pic_N`: если
+  скомпилированного логотипа нет и URI начинается с `library://playlist/`,
+  виджету подставляется общая иконка-эквалайзер (`playlist_icon_mapping`,
+  значение `"note"`, PNG [`icons/logo_playlist.png`](../icons/logo_playlist.png),
+  генерируется [`tools/generate_playlist_icon.py`](../tools/generate_playlist_icon.py))
+  и виджет показывается; иначе он скрывается. Логика живёт в 16 обработчиках
+  `station_N_img`
   ([`packages/esp-web-radio-homeassistant.yaml`](../packages/esp-web-radio-homeassistant.yaml)).
 - Комментарий в шапке: список = радиостанции, затем плейлисты; плейлист
   определяется по префиксу URI `library://playlist/`.
@@ -127,16 +130,17 @@ flowchart LR
 then:   # скомпилированный логотип найден
   - lvgl.image.update: { id: st_logo_pic_N, src: { mapping: logo_mapping, value: !lambda 'return x;' } }
   - lvgl.widget.show: st_logo_pic_N
-  - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_N), LV_OPA_20, 0);'
 else:   # логотипа нет
-  - lvgl.widget.hide: st_logo_pic_N
   - if:
       condition:
         lambda: 'return id(station_N_url).has_state() && id(station_N_url).state.rfind("library://playlist/", 0) == 0;'
-      then:
-        - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_N), LV_OPA_COVER, 0);'
+      then:   # плейлист -> общая иконка-эквалайзер в существующем виджете
+        - lvgl.image.update:
+            id: st_logo_pic_N
+            src: { mapping: playlist_icon_mapping, value: "note" }
+        - lvgl.widget.show: st_logo_pic_N
       else:
-        - lambda: 'lv_obj_set_style_bg_opa(id(st_logo_N), LV_OPA_20, 0);'
+        - lvgl.widget.hide: st_logo_pic_N
 ```
 - `station_total` уже считается по видимым слотам — менять не нужно.
 - В `api.on_client_connected` (после `id(ha_connected) = true;`) и
@@ -226,8 +230,10 @@ else:   # логотипа нет
 
 1. `python tests/yaml_syntax_check.py` — синтаксис всех YAML.
 2. grep: `ma_radio_favorites` (привязки не разъехались), `prev_next_enabled`, `update_transport_state`, `library://playlist/`.
-3. Ручная проверка объединённого конфига: нет дублей `id`, все 16 обработчиков `station_N_img` применяют style-only маркер, новых виджетов нет.
-4. На устройстве: метка «Выбери поток»; плейлисты видны после радиостанций; тап плейлиста играет; prev/next серые во время радио и в простое, активны на плейлисте/стриме MA; offline — всегда серые; навигация по станциям остаётся через страницу «Библиотека».
+3. Ручная проверка объединённого конфига: нет дублей `id`, все 16 обработчиков `station_N_img` применяют note-иконку через `playlist_icon_mapping`, новых виджетов нет.
+4. На устройстве: метка «Выбери поток»; плейлисты видны после радиостанций; тап плейлиста играет; у плейлиста без логотипа — иконка-нота, у радио с логотипом — логотип; prev/next серые во время радио и в простое, активны на плейлисте/стриме MA; offline — всегда серые; навигация по станциям остаётся через страницу «Библиотека».
+5. После перезагрузки восстанавливается последний выбранный поток (радио или плейлист), если он всё ещё в библиотеке.
+6. Экран повёрнут на 180° (`rotation: 270`).
 
 ## 7. Диагностика boot-crash (LoadStoreAlignment)
 
@@ -245,7 +251,29 @@ else:   # логотипа нет
 
 Результат: сборка без `st_note_N` стартовала, все `bootstep:` прошли
 (`no_crash.txt`). **Причина подтверждена — создание 16 дополнительных
-LVGL-виджетов.** Итоговое решение: маркер плейлиста реализован style-only
-через существующий `st_logo_N` (`bg_opa`), без новых виджетов; boot-маркеры
-удалены. Это же объясняет, почему проблема не зависела от версии ESPHome
+LVGL-виджетов.** Итоговое решение: маркер плейлиста реализован без новых
+виджетов — общая иконка-эквалайзер подставляется в уже существующий
+`st_logo_pic_N` через `playlist_icon_mapping`; boot-маркеры удалены. Это же
+объясняет, почему проблема не зависела от версии ESPHome
 (2026.11.1/2026.11.2/2026.12.2) и от чистого билда.
+
+## 8. Дополнительные изменения (после плана)
+
+- **Поворот экрана на 180°.** `mylvgl.rotation` изменён `90` → `270`
+  (landscape, перевёрнут) — устройство теперь стоит вверх ногами
+  ([`packages/esp-web-radio-lvgl_ui.yaml`](../packages/esp-web-radio-lvgl_ui.yaml)).
+- **Иконка плейлиста вместо accent-заливки.** Сгенерирован
+  [`icons/logo_playlist.png`](../icons/logo_playlist.png) (40×40 RGBA,
+  оранжевый `#F97316` эквалайзер, 4× суперсэмплинг, чистый Python без Pillow —
+  [`tools/generate_playlist_icon.py`](../tools/generate_playlist_icon.py));
+  добавлен пакет [`packages/esp-web-radio-playlist_icon.yaml`](../packages/esp-web-radio-playlist_icon.yaml)
+  с `playlist_icon_mapping` и скомпилированным образом `station_img_playlist`;
+  обработчики `station_N_img` обновлены (см. §4.4).
+- **Восстановление последнего потока.** Persisted-глобалы `last_stream_uri` /
+  `last_stream_name` (`restore_value: yes`) сохраняются из `play_station`
+  (выбор с устройства) и `sync_now_playing_title` (выбор из MA UI). Новый
+  скрипт `restore_last_stream` вызывается из `api.on_client_connected` после
+  `refresh_stations`: находит слот 1..16 по совпадению `station_N_url` с
+  сохранённым URI, выставляет `current_station` и запускает `play_station`;
+  если поток исчез из библиотеки — сохранённые значения очищаются. Номер слота
+  не сохраняется, так как порядок библиотеки может меняться.

@@ -1,0 +1,30 @@
+# ==============================================================================
+# playlist_icon.yaml - generic playlist placeholder icon (static, build-time)
+#
+# One 40x40 equalizer glyph compiled into the firmware and used by the Library
+# page when a playlist has no compiled station logo. The icon is shown through
+# the EXISTING st_logo_pic_N image widget (no extra LVGL widgets - adding 16
+# labels previously caused a boot-time LoadStoreAlignment crash).
+#
+# The mapping is separate from the generated `logo_mapping`
+# (esp-web-radio-station_images.yaml) so re-running tools/sync_ma_favorites.py
+# never drops the playlist placeholder.
+#
+# Generate/regenerate the PNG with:
+#     python tools/generate_playlist_icon.py
+# ==============================================================================
+
+mapping:
+  - id: playlist_icon_mapping
+    from: string
+    to: image
+    entries:
+      "note": station_img_playlist
+
+image:
+  - platform: file
+    file: ../icons/logo_playlist.png
+    id: station_img_playlist
+    type: rgb565
+    transparency: alpha_channel
+    resize: 40x40
