@@ -50,6 +50,7 @@ esphome:
     - light.turn_on: backlight
     - lambda: 'id(boot_done) = true;'
     - script.execute: refresh_stations   # populate the Stations page for the current mode
+    - script.execute: update_transport_state   # prev/next start disabled (idle)
     - script.execute: sync_volume_ui     # boot volume restore -> mirror + popup UI
     # Boot volume OVERRIDE (Info/Settings page): apply the CONFIGURED
     # `startup_volume` (persisted global, editable via the settings popup)

@@ -50,7 +50,7 @@ lvgl:
             y: 12
             width: 200
             height: 30
-            text: "Станции"
+            text: "Библиотека"
             text_align: LEFT
         - obj:
             id: st_grid
@@ -96,6 +96,15 @@ lvgl:
                               src: station_img_1
                               x: 0
                               y: 0
+                          # Playlist marker: shown for library://playlist/ URIs by
+                          # refresh_stations (radio slots keep the compiled logo).
+                          - label:
+                              id: st_note_1
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_1
                         x: 60
@@ -142,6 +151,13 @@ lvgl:
                               src: station_img_2
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_2
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_2
                         x: 60
@@ -188,6 +204,13 @@ lvgl:
                               src: station_img_3
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_3
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_3
                         x: 60
@@ -234,6 +257,13 @@ lvgl:
                               src: station_img_4
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_4
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_4
                         x: 60
@@ -280,6 +310,13 @@ lvgl:
                               src: station_img_5
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_5
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_5
                         x: 60
@@ -326,6 +363,13 @@ lvgl:
                               src: station_img_6
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_6
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_6
                         x: 60
@@ -372,6 +416,13 @@ lvgl:
                               src: station_img_7
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_7
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_7
                         x: 60
@@ -418,6 +469,13 @@ lvgl:
                               src: station_img_8
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_8
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_8
                         x: 60
@@ -464,6 +522,13 @@ lvgl:
                               src: station_img_9
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_9
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_9
                         x: 60
@@ -510,6 +575,13 @@ lvgl:
                               src: station_img_10
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_10
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_10
                         x: 60
@@ -556,6 +628,13 @@ lvgl:
                               src: station_img_11
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_11
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_11
                         x: 60
@@ -602,6 +681,13 @@ lvgl:
                               src: station_img_12
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_12
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_12
                         x: 60
@@ -649,6 +735,13 @@ lvgl:
                               hidden: true
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_13
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_13
                         x: 60
@@ -696,6 +789,13 @@ lvgl:
                               hidden: true
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_14
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_14
                         x: 60
@@ -743,6 +843,13 @@ lvgl:
                               hidden: true
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_15
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_15
                         x: 60
@@ -790,6 +897,13 @@ lvgl:
                               hidden: true
                               x: 0
                               y: 0
+                          - label:
+                              id: st_note_16
+                              align: CENTER
+                              text: "${text_equalizer}"
+                              text_font: menu24
+                              text_color: ${color_accent}
+                              hidden: true
                     - label:
                         id: st_lbl_16
                         x: 60

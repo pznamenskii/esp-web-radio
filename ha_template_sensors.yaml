@@ -1,5 +1,5 @@
 # ==============================================================================
-# ha_template_sensors.yaml - Music Assistant radio favorites -> ESPHome
+# ha_template_sensors.yaml - Music Assistant library (radio + playlists) -> ESPHome
 #
 # Import this file into Home Assistant AS A PACKAGE, because it contains
 # top-level `template:` and `script:` keys:
@@ -9,17 +9,29 @@
 #       ma_favorites: !include ha_template_sensors.yaml
 #
 # Remove the old `sensor: !include ha_template_sensors.yaml` line - this file
-# is no longer a `sensor:` list. It replaces the former 36 static
-# "Radio Station N Name/URL/Image" template sensors with ONE trigger-based
-# template sensor that mirrors the Music Assistant radio favorites:
+# is no longer a `sensor:` list.
+#
+# ONE trigger-based template sensor mirrors the Music Assistant LIBRARY on the
+# device. It merges two `music_assistant.get_library` calls:
+#
+#   1. media_type: radio     favorite: true  limit: 16  order_by: name
+#   2. media_type: playlist  favorite: true  limit: 16  order_by: name
+#
+# Radios come first, playlists fill the remaining slots; the merged list is
+# truncated to 16. Entity id is pinned to `sensor.ma_radio_favorites` for
+# backward compatibility with the ESPHome side (48 attribute bindings), even
+# though the sensor now contains playlists too.
 #
 #   sensor.ma_radio_favorites
-#     state: number of favorites (0..16)
+#     state: number of library items (0..16)
 #     attributes:
 #       count
 #       station_1_name   ... station_16_name    display name
-#       station_1_uri    ... station_16_uri     MA favorite URI (library://radio/<id>)
+#       station_1_uri    ... station_16_uri     MA URI (library://radio/<id>
+#                                               or library://playlist/<id>)
 #       station_1_image  ... station_16_image   logo key: logo_<slug>.png
+#                                               (RADIO ONLY - playlists get '',
+#                                               the device draws a note glyph)
 #
 # The ESPHome side binds its station_N_name / station_N_url / station_N_img
 # text sensors to these attributes (packages/esp-web-radio-homeassistant.yaml),
@@ -30,7 +42,7 @@
 #   "Радио Дача" -> logo_radio_dacha.png   (HA slugify default: underscores)
 # The matching PNG lives in the repo `icons/` folder and is mapped in
 # packages/esp-web-radio-station_images.yaml. An unknown slug simply keeps the
-# tinted placeholder on the device.
+# tinted placeholder on the device. Playlists always get an empty image key.
 #
 # Refresh model: MA does not push library changes to HA, so this sensor polls
 # every 60 s. It also refreshes on HA start and on the `ma_favorites_refresh`
@@ -39,7 +51,8 @@
 #
 # `limit: 16` must stay in sync with `station_count: 16` in esp-web-radio.yaml
 # and with the number of LVGL slots on the Stations page. If MA has more than
-# 16 radio favorites, only the first 16 by name are exposed.
+# 16 radio favorites, playlists never appear; if radios + playlists exceed 16,
+# only the first 16 merged items (radios first) are exposed.
 #
 # `config_entry_id` is resolved from the MA mirror entity of this device. If
 # the helper is unavailable in your HA version, replace the template with the
@@ -57,10 +70,10 @@ template:
         event_type: ma_favorites_refresh
     actions:
       # NOTE: do NOT put a top-level `conditions:` block here that references
-      # `favorites`. HA evaluates trigger-based template conditions BEFORE the
-      # actions run, so `favorites` is still undefined and the action would
-      # never execute. The action response variable is available to the
-      # `sensor:` templates below.
+      # `favorites` / `playlists`. HA evaluates trigger-based template
+      # conditions BEFORE the actions run, so the variables are still
+      # undefined and the action would never execute. The action response
+      # variables are available to the `sensor:` templates below.
       - action: music_assistant.get_library
         data:
           config_entry_id: "{{ config_entry_id('media_player.esp_radio_ma') }}"
@@ -70,67 +83,126 @@ template:
           order_by: name
         response_variable: favorites
         continue_on_error: true
+      - action: music_assistant.get_library
+        data:
+          config_entry_id: "{{ config_entry_id('media_player.esp_radio_ma') }}"
+          media_type: playlist
+          favorite: true
+          limit: 16
+          order_by: name
+        response_variable: playlists
+        continue_on_error: true
     sensor:
-      - name: "MA Radio Favorites"
+      - name: "MA Library Favorites"
         unique_id: ma_radio_favorites
         default_entity_id: sensor.ma_radio_favorites
-        state: "{{ favorites['items'] | count }}"
+        state: >-
+          {{ [((favorites['items'] | default([]) | count) + (playlists['items'] | default([]) | count)), 16] | min }}
         attributes:
-          count: "{{ favorites['items'] | count }}"
-          station_1_name: "{{ favorites['items'][0]['name'] if favorites['items'] | count > 0 else '' }}"
-          station_1_uri: "{{ favorites['items'][0]['uri'] if favorites['items'] | count > 0 else '' }}"
-          station_1_image: "{{ 'logo_' ~ (favorites['items'][0]['name'] | slugify) ~ '.png' if favorites['items'] | count > 0 else '' }}"
-          station_2_name: "{{ favorites['items'][1]['name'] if favorites['items'] | count > 1 else '' }}"
-          station_2_uri: "{{ favorites['items'][1]['uri'] if favorites['items'] | count > 1 else '' }}"
-          station_2_image: "{{ 'logo_' ~ (favorites['items'][1]['name'] | slugify) ~ '.png' if favorites['items'] | count > 1 else '' }}"
-          station_3_name: "{{ favorites['items'][2]['name'] if favorites['items'] | count > 2 else '' }}"
-          station_3_uri: "{{ favorites['items'][2]['uri'] if favorites['items'] | count > 2 else '' }}"
-          station_3_image: "{{ 'logo_' ~ (favorites['items'][2]['name'] | slugify) ~ '.png' if favorites['items'] | count > 2 else '' }}"
-          station_4_name: "{{ favorites['items'][3]['name'] if favorites['items'] | count > 3 else '' }}"
-          station_4_uri: "{{ favorites['items'][3]['uri'] if favorites['items'] | count > 3 else '' }}"
-          station_4_image: "{{ 'logo_' ~ (favorites['items'][3]['name'] | slugify) ~ '.png' if favorites['items'] | count > 3 else '' }}"
-          station_5_name: "{{ favorites['items'][4]['name'] if favorites['items'] | count > 4 else '' }}"
-          station_5_uri: "{{ favorites['items'][4]['uri'] if favorites['items'] | count > 4 else '' }}"
-          station_5_image: "{{ 'logo_' ~ (favorites['items'][4]['name'] | slugify) ~ '.png' if favorites['items'] | count > 4 else '' }}"
-          station_6_name: "{{ favorites['items'][5]['name'] if favorites['items'] | count > 5 else '' }}"
-          station_6_uri: "{{ favorites['items'][5]['uri'] if favorites['items'] | count > 5 else '' }}"
-          station_6_image: "{{ 'logo_' ~ (favorites['items'][5]['name'] | slugify) ~ '.png' if favorites['items'] | count > 5 else '' }}"
-          station_7_name: "{{ favorites['items'][6]['name'] if favorites['items'] | count > 6 else '' }}"
-          station_7_uri: "{{ favorites['items'][6]['uri'] if favorites['items'] | count > 6 else '' }}"
-          station_7_image: "{{ 'logo_' ~ (favorites['items'][6]['name'] | slugify) ~ '.png' if favorites['items'] | count > 6 else '' }}"
-          station_8_name: "{{ favorites['items'][7]['name'] if favorites['items'] | count > 7 else '' }}"
-          station_8_uri: "{{ favorites['items'][7]['uri'] if favorites['items'] | count > 7 else '' }}"
-          station_8_image: "{{ 'logo_' ~ (favorites['items'][7]['name'] | slugify) ~ '.png' if favorites['items'] | count > 7 else '' }}"
-          station_9_name: "{{ favorites['items'][8]['name'] if favorites['items'] | count > 8 else '' }}"
-          station_9_uri: "{{ favorites['items'][8]['uri'] if favorites['items'] | count > 8 else '' }}"
-          station_9_image: "{{ 'logo_' ~ (favorites['items'][8]['name'] | slugify) ~ '.png' if favorites['items'] | count > 8 else '' }}"
-          station_10_name: "{{ favorites['items'][9]['name'] if favorites['items'] | count > 9 else '' }}"
-          station_10_uri: "{{ favorites['items'][9]['uri'] if favorites['items'] | count > 9 else '' }}"
-          station_10_image: "{{ 'logo_' ~ (favorites['items'][9]['name'] | slugify) ~ '.png' if favorites['items'] | count > 9 else '' }}"
-          station_11_name: "{{ favorites['items'][10]['name'] if favorites['items'] | count > 10 else '' }}"
-          station_11_uri: "{{ favorites['items'][10]['uri'] if favorites['items'] | count > 10 else '' }}"
-          station_11_image: "{{ 'logo_' ~ (favorites['items'][10]['name'] | slugify) ~ '.png' if favorites['items'] | count > 10 else '' }}"
-          station_12_name: "{{ favorites['items'][11]['name'] if favorites['items'] | count > 11 else '' }}"
-          station_12_uri: "{{ favorites['items'][11]['uri'] if favorites['items'] | count > 11 else '' }}"
-          station_12_image: "{{ 'logo_' ~ (favorites['items'][11]['name'] | slugify) ~ '.png' if favorites['items'] | count > 11 else '' }}"
-          station_13_name: "{{ favorites['items'][12]['name'] if favorites['items'] | count > 12 else '' }}"
-          station_13_uri: "{{ favorites['items'][12]['uri'] if favorites['items'] | count > 12 else '' }}"
-          station_13_image: "{{ 'logo_' ~ (favorites['items'][12]['name'] | slugify) ~ '.png' if favorites['items'] | count > 12 else '' }}"
-          station_14_name: "{{ favorites['items'][13]['name'] if favorites['items'] | count > 13 else '' }}"
-          station_14_uri: "{{ favorites['items'][13]['uri'] if favorites['items'] | count > 13 else '' }}"
-          station_14_image: "{{ 'logo_' ~ (favorites['items'][13]['name'] | slugify) ~ '.png' if favorites['items'] | count > 13 else '' }}"
-          station_15_name: "{{ favorites['items'][14]['name'] if favorites['items'] | count > 14 else '' }}"
-          station_15_uri: "{{ favorites['items'][14]['uri'] if favorites['items'] | count > 14 else '' }}"
-          station_15_image: "{{ 'logo_' ~ (favorites['items'][14]['name'] | slugify) ~ '.png' if favorites['items'] | count > 14 else '' }}"
-          station_16_name: "{{ favorites['items'][15]['name'] if favorites['items'] | count > 15 else '' }}"
-          station_16_uri: "{{ favorites['items'][15]['uri'] if favorites['items'] | count > 15 else '' }}"
-          station_16_image: "{{ 'logo_' ~ (favorites['items'][15]['name'] | slugify) ~ '.png' if favorites['items'] | count > 15 else '' }}"
+          count: >-
+            {{ [((favorites['items'] | default([]) | count) + (playlists['items'] | default([]) | count)), 16] | min }}
+          station_1_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[0]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 0) else '' }}
+          station_1_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[0]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 0) else '' }}
+          station_1_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[0]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 0) else '' }}
+          station_2_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[1]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 1) else '' }}
+          station_2_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[1]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 1) else '' }}
+          station_2_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[1]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 1) else '' }}
+          station_3_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[2]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 2) else '' }}
+          station_3_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[2]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 2) else '' }}
+          station_3_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[2]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 2) else '' }}
+          station_4_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[3]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 3) else '' }}
+          station_4_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[3]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 3) else '' }}
+          station_4_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[3]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 3) else '' }}
+          station_5_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[4]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 4) else '' }}
+          station_5_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[4]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 4) else '' }}
+          station_5_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[4]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 4) else '' }}
+          station_6_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[5]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 5) else '' }}
+          station_6_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[5]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 5) else '' }}
+          station_6_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[5]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 5) else '' }}
+          station_7_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[6]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 6) else '' }}
+          station_7_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[6]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 6) else '' }}
+          station_7_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[6]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 6) else '' }}
+          station_8_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[7]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 7) else '' }}
+          station_8_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[7]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 7) else '' }}
+          station_8_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[7]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 7) else '' }}
+          station_9_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[8]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 8) else '' }}
+          station_9_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[8]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 8) else '' }}
+          station_9_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[8]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 8) else '' }}
+          station_10_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[9]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 9) else '' }}
+          station_10_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[9]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 9) else '' }}
+          station_10_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[9]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 9) else '' }}
+          station_11_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[10]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 10) else '' }}
+          station_11_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[10]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 10) else '' }}
+          station_11_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[10]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 10) else '' }}
+          station_12_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[11]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 11) else '' }}
+          station_12_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[11]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 11) else '' }}
+          station_12_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[11]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 11) else '' }}
+          station_13_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[12]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 12) else '' }}
+          station_13_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[12]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 12) else '' }}
+          station_13_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[12]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 12) else '' }}
+          station_14_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[13]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 13) else '' }}
+          station_14_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[13]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 13) else '' }}
+          station_14_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[13]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 13) else '' }}
+          station_15_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[14]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 14) else '' }}
+          station_15_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[14]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 14) else '' }}
+          station_15_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[14]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 14) else '' }}
+          station_16_name: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[15]['name']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 15) else '' }}
+          station_16_uri: >-
+            {{ (((favorites['items'] | default([])) + (playlists['items'] | default([])))[15]['uri']) if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 15) else '' }}
+          station_16_image: >-
+            {{ ('logo_' ~ ((((favorites['items'] | default([])) + (playlists['items'] | default([])))[15]['name']) | slugify) ~ '.png') if ((((favorites['items'] | default([])) + (playlists['items'] | default([]))) | count) > 15) else '' }}
 
 # The device calls this script after the HA API connects (and it can be run
-# manually from HA) to force an immediate favorites refresh instead of waiting
+# manually from HA) to force an immediate library refresh instead of waiting
 # for the 60 s poll.
 script:
   ma_favorites_refresh:
-    alias: "Refresh MA radio favorites"
+    alias: "Refresh MA library favorites"
     sequence:
       - event: ma_favorites_refresh

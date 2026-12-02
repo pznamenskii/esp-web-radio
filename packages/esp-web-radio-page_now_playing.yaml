@@ -361,7 +361,7 @@ lvgl:
                   y: 24
                   width: 160
                   height: 36
-                  text: "Выбери радиостанцию"
+                  text: "Выбери поток"
                   text_align: LEFT
                   long_mode: SCROLL
               - label:
@@ -453,22 +453,30 @@ lvgl:
                           # (not previous station). MA owns the queue, so forward
                           # the command to the MA mirror. In wifi-only/no-HA mode
                           # there is no MA, so fall back to cycling stations.
+                          # Guard: the button is disabled (LV_STATE_DISABLED +
+                          # prev_next_enabled=false) while a radio station plays
+                          # or nothing is playing (see update_transport_state).
                           - logger.log: "[UI] CLICKED prev"
                           - if:
                               condition:
-                                lambda: 'return id(ha_connected);'
+                                lambda: 'return id(prev_next_enabled);'
                               then:
-                                - logger.log: "[UI] prev track -> MA"
-                                - homeassistant.action:
-                                    action: media_player.media_previous_track
-                                    data:
-                                      entity_id: ${ma_player_entity}
-                              else:
-                                - logger.log: "[UI] prev station (offline)"
-                                - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = ((id(current_station) + n - 2) % n) + 1;'
-                                - script.execute: play_station
+                                - if:
+                                    condition:
+                                      lambda: 'return id(ha_connected);'
+                                    then:
+                                      - logger.log: "[UI] prev track -> MA"
+                                      - homeassistant.action:
+                                          action: media_player.media_previous_track
+                                          data:
+                                            entity_id: ${ma_player_entity}
+                                    else:
+                                      - logger.log: "[UI] prev station (offline)"
+                                      - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = ((id(current_station) + n - 2) % n) + 1;'
+                                      - script.execute: play_station
                         widgets:
                           - label:
+                              id: mp_lbl_prev_icon
                               align: CENTER
                               text: ${text_skip_prev}
                               text_font: menu32
@@ -543,22 +551,28 @@ lvgl:
                         on_click:
                           # ISSUE 3 FIX: next = next TRACK in Music Assistant (see
                           # prev above). Offline fallback cycles stations.
+                          # Guard: see mp_btn_prev (disabled for radio/idle).
                           - logger.log: "[UI] CLICKED next"
                           - if:
                               condition:
-                                lambda: 'return id(ha_connected);'
+                                lambda: 'return id(prev_next_enabled);'
                               then:
-                                - logger.log: "[UI] next track -> MA"
-                                - homeassistant.action:
-                                    action: media_player.media_next_track
-                                    data:
-                                      entity_id: ${ma_player_entity}
-                              else:
-                                - logger.log: "[UI] next station (offline)"
-                                - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = (id(current_station) % n) + 1;'
-                                - script.execute: play_station
+                                - if:
+                                    condition:
+                                      lambda: 'return id(ha_connected);'
+                                    then:
+                                      - logger.log: "[UI] next track -> MA"
+                                      - homeassistant.action:
+                                          action: media_player.media_next_track
+                                          data:
+                                            entity_id: ${ma_player_entity}
+                                    else:
+                                      - logger.log: "[UI] next station (offline)"
+                                      - lambda: 'int n = id(station_total); if (n > 0) id(current_station) = (id(current_station) % n) + 1;'
+                                      - script.execute: play_station
                         widgets:
                           - label:
+                              id: mp_lbl_next_icon
                               align: CENTER
                               text: ${text_skip_next}
                               text_font: menu32

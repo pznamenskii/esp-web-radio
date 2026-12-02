@@ -29,8 +29,8 @@ ESP32-S3 WiFi internet radio with a 480×320 LVGL touchscreen UI, I2S output to 
   - Station logo / album-art panels hide automatically whenever their data is absent (logo waits for the station-picture roadmap item; art follows the `media_image_url` attribute)
   - **Live audio spectrum visualizer** — while playing, the `mp_visualizer` strip animates 16 FFT bands (accent-colored bars) fed by the custom `spectrum_tap` speaker that taps the PCM between the mixer and the I2S DAC (see [Audio visualizer](#audio-visualizer)); the strip (and bars) hide on pause/idle with it
   - Progress bar plus elapsed (`mm:ss`) and total (`mm:ss`) time labels — the whole cluster hides while its data is absent (elapsed needs a media position; total and the bar need a media duration; `on_idle` re-hides everything when the player stops)
-  - Transport controls: station prev/next, play/pause, mute (-/+ with a popup slider)
-- **Stations page** — a second LVGL page listing every available station as a button: a dynamic 2×8 grid (up to 16 slots) filled automatically from the MA radio favorites (`sensor.ma_radio_favorites` attributes) while the API is connected, or from the hardcoded offline list when it is not. Empty slots hide automatically; a vertical scrollbar appears once more than 8 stations are active; pressing a station plays it and returns to Now Playing.
+  - Transport controls: prev/next track (enabled only while a playlist or a non-radio MA stream plays — disabled for radio stations and idle), play/pause, mute (-/+ with a popup slider)
+- **Library page (Stations)** — a second LVGL page listing every available library item as a button: a dynamic 2×8 grid (up to 16 slots) filled automatically from the MA favorites (`sensor.ma_radio_favorites` attributes — radio stations first, then playlists) while the API is connected, or from the hardcoded offline list when it is not. Empty slots hide automatically; playlists without a compiled logo show a note glyph; a vertical scrollbar appears once more than 8 items are active; pressing an item plays it and returns to Now Playing.
 - **Info/Settings page** — the third swipeable LVGL page with device info + settings: **WiFi signal level** (signal-strength icon `wifi_25/50/75/100` picked by RSSI thresholds −50/−65/−78 dBm plus a numeric dBm label; driven by the local `wifi_signal` sensor, which measures the ESP32 radio itself — so it also works in wifi-only/no-HA mode), **uptime** (`uptime` + `uptime_human`, formatted days/hours/minutes), **editable startup volume** (a persisted `startup_volume` global shown as a percentage; tapping the row opens a popup slider that stores the value, applies it to the player immediately for audible feedback, and is re-applied at boot as the boot volume — overriding the component-restored live volume), **visualizer toggle** (an LVGL switch bound to the persisted `visualizer_enabled` global that gates the Now Playing spectrum strip: while off the strip never shows even during playback and the animation driver does no work — the FFT/speaker tap keeps running, only the strip + animation are gated), and **last reset reason** (the `debug.reset_reason` text sensor — power-on/software/watchdog/brownout etc.; the reason survives software reboots, so it names what ended the previous session; the row shows only while the sensor has a state). The page scrolls vertically once the 5 rows exceed the viewport (Stations-page scrollbar pattern). Row icons come from `menu24` (cogs, wifi-strength, volume-high, restart) plus one new 24 px glyph `mdi-equalizer` for the visualizer row — negligible flash cost.
 - **No-HA local stations** — with WiFi up but the Home Assistant API unreachable, the Stations page falls back to the built-in list in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml) and playback goes straight to the direct stream URL via the local media player. When HA reconnects, station names and playback routing switch back to Home Assistant automatically.
 - **Home Assistant integration** — encrypted native API; the player, DAC mute switch, and media info are exposed automatically. A status indicator in the top layer (`lbl_hastatus`, `mdi-home-assistant` glyph) appears when a Home Assistant client connects and disappears on disconnect.
@@ -172,8 +172,9 @@ esp-web-radio/
 │   │                                      #   `update_clock` / `update_nav_indicator` /
 │   │                                      #   `refresh_stations` / `play_station` scripts
 │   ├── esp-web-radio-page_now_playing.yaml# The main UI page: geometry + widget bindings
-│   ├── esp-web-radio-page_stations.yaml   # Stations page: dynamic 2x6 station button grid,
-│   │                                      #   hidden empty slots, vertical scrollbar
+│   ├── esp-web-radio-page_stations.yaml   # Library page ("Библиотека"): dynamic 2x8 grid,
+│   │                                      #   radio + playlists, hidden empty slots,
+│   │                                      #   vertical scrollbar
 │   ├── esp-web-radio-page_ap_setup.yaml   # AP mode / WiFi setup page: shown when the
 │   │                                      #   fallback AP + captive portal are active —
 │   │                                      #   SSID, password, setup URL; locked page
@@ -284,9 +285,10 @@ Three swipeable pages (480×320 landscape, LVGL `rotation: 90`), declared under 
 
 [`packages/esp-web-radio-page_stations.yaml`](packages/esp-web-radio-page_stations.yaml) defines `page_stations`, reachable by a right swipe (or any next-page action):
 
-- Dynamic 2×8 button grid (16 slots `st_btn_1`..`st_btn_16`). The `refresh_stations` script fills each slot's label from the `station_N_name` attributes of `sensor.ma_radio_favorites` while the API is connected, otherwise from the hardcoded `offline_station_N_name` substitutions in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml). Empty slots stay hidden, so the list follows the MA favorites automatically.
-- The grid height is set to the number of visible rows × 56 px, so a vertical scrollbar appears automatically once more than 8 stations are active; `station_total` (the visible-slot count) is recomputed at the same time and bounds the prev/next cycling.
-- Pressing a station runs the `play_station` script: while connected, playback is routed through Home Assistant to the Music Assistant mirror (`${ma_player_entity}`) using the selected `station_N_uri` attribute (`library://radio/<id>`, playable only via HA/MA — see [Music Assistant](#music-assistant)); in no-HA mode it uses the native `media_player.play_media` action with the direct offline URL; an empty URI skips playback with a warning instead of sending an empty command; the page then returns to Now Playing.
+- Dynamic 2×8 button grid (16 slots `st_btn_1`..`st_btn_16`, title "Библиотека"). The `refresh_stations` script fills each slot's label from the `station_N_name` attributes of `sensor.ma_radio_favorites` while the API is connected, otherwise from the hardcoded `offline_station_N_name` substitutions in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml). The merged list is radio favorites first, then playlist favorites (see [Station list](#station-list-automatic)). Empty slots stay hidden, so the list follows the MA library automatically.
+- Playlists are recognised by the `library://playlist/` URI prefix. A playlist with a compiled `logo_<slug>.png` shows it; otherwise the tinted slot shows the `mdi-equalizer` note glyph (`st_note_1..16`). Radios keep the normal compiled logos.
+- The grid height is set to the number of visible rows × 56 px, so a vertical scrollbar appears automatically once more than 8 items are active; `station_total` (the visible-slot count) is recomputed at the same time.
+- Pressing an item runs the `play_station` script: while connected, playback is routed through Home Assistant to the Music Assistant mirror (`${ma_player_entity}`) using the selected `station_N_uri` attribute (`library://radio/<id>` or `library://playlist/<id>`, playable only via HA/MA — see [Music Assistant](#music-assistant)); in no-HA mode it uses the native `media_player.play_media` action with the direct offline URL; an empty URI skips playback with a warning instead of sending an empty command; the page then returns to Now Playing.
 
 #### Info/Settings page (`page_settings`)
 
@@ -381,8 +383,8 @@ Driven by [`packages/esp-web-radio-homeassistant.yaml`](packages/esp-web-radio-h
 | `settings_vol_slider` / `settings_lbl_vol_value` | slider / label | `startup_volume` global — on release: store + native `volume_set` (audible feedback; `on_volume` keeps the Now Playing popup in sync) | UI → native/global |
 | `settings_lbl_reset_reason` | label | `reset_reason` debug text sensor (last reset reason) via `refresh_settings_info`; row `settings_row_reset` shown only while the sensor has a state | native → UI |
 | `mp_btn_play` | button | toggles play/pause via HA when connected (`player_playing` decides which); ignored offline | UI → HA |
-| `mp_btn_prev` | button | previous station (wrap `station_total` → 1) via `play_station` | UI → playback |
-| `mp_btn_next` | button | next station (wrap 1 → `station_total`) via `play_station` | UI → playback |
+| `mp_btn_prev` | button | previous MA track (`media_previous_track`); enabled only while a playlist/non-radio stream plays (`update_transport_state`), disabled + dimmed for radio/idle and in offline mode | UI → MA |
+| `mp_btn_next` | button | next MA track (`media_next_track`); same enable rule as prev | UI → MA |
 | `mp_btn_mute` | button | native mute action (toggle); `on_mute`/`on_unmute` do glyph color, `dac_mute` hardware mute, guarded HA push | UI → native |
 | `volume_slider` | slider | native set-volume action (`x / 100.0`) on release | UI → native |
 
@@ -409,7 +411,9 @@ A `globals` entry `current_station` (int, initial `1`, no restore) tracks the ac
 - **no-HA (wifi_only)** — the native `media_player.play_media` action with the direct `offline_station_1_url` … `offline_station_4_url` values, and `mp_station_title` is filled from the offline station name.
 - **Empty selection** — if the selected URI is empty (favorites not loaded yet, slot removed), the script logs a warning and skips the play command instead of sending an empty `media_content_id`.
 
-The `station_1_name` … `station_16_name` attribute sensors feed the Stations page through the `refresh_stations` script (also re-run on boot, WiFi connect, and HA API connect/disconnect). While HA is connected, empty names hide their slot; the offline list is used only when HA is disconnected (slots 1–4), and slots 5–16 stay hidden.
+The `station_1_name` … `station_16_name` attribute sensors feed the Library page through the `refresh_stations` script (also re-run on boot, WiFi connect, and HA API connect/disconnect). While HA is connected, empty names hide their slot; the offline list is used only when HA is disconnected (slots 1–4), and slots 5–16 stay hidden. The merged sensor exposes radio favorites first and playlist favorites in the remaining slots, capped at 16.
+
+Prev/next availability is derived by `update_transport_state` ([`packages/esp-web-radio-homeassistant.yaml`](packages/esp-web-radio-homeassistant.yaml)): the buttons are enabled only while `player_playing` is true and the current MA `media_content_id` is **not** `library://radio/...`. Offline playback is always a radio stream, so the buttons stay disabled there; station switching remains available through the Library page.
 
 ---
 
@@ -433,9 +437,9 @@ mixer → spectrum_tap → I2S) is unchanged. The offline/no-HA path is untouche
 2. In MA UI add the player provider **"Home Assistant Media Players"** and select
    `media_player.esp_media_player`.
 3. Add the **Radio Browser** music source.
-4. Create **favorites** for the stations (Radio Browser → add to library). The
-   device list follows these favorites automatically — no per-station ESPHome
-   edits are needed.
+4. Create **favorites** for the stations (Radio Browser → add to library) and,
+   optionally, for playlists. The device list follows these favorites
+   automatically — no per-station ESPHome edits are needed.
 5. Find the **MA mirror entity_id** (HA → Settings → Devices & services → Music
    Assistant → `media_player.*` entities) and write it into `ma_player_entity` in
    [`esp-web-radio.yaml`](esp-web-radio.yaml) — use the MA mirror (e.g.
@@ -452,30 +456,34 @@ mixer → spectrum_tap → I2S) is unchanged. The offline/no-HA path is untouche
 
    Remove the old `sensor: !include ha_template_sensors.yaml` line (the file is
    no longer a `sensor:` list). It defines `sensor.ma_radio_favorites`, which
-   polls `music_assistant.get_library` (`media_type: radio`, `favorite: true`,
-   `limit: 16`, `order_by: name`) every 60 s and exposes
-   `station_1..16_name/uri/image` attributes. The `config_entry_id` is resolved
-   from `media_player.esp_radio_ma`; if that entity differs in your setup,
-   change it in the file (or hardcode the literal MA config-entry ID).
+   polls `music_assistant.get_library` twice (`media_type: radio` and
+   `media_type: playlist`, both `favorite: true`, `limit: 16`,
+   `order_by: name`) every 60 s and exposes merged
+   `station_1..16_name/uri/image` attributes (radios first, then playlists).
+   The `config_entry_id` is resolved from `media_player.esp_radio_ma`; if that
+   entity differs in your setup, change it in the file (or hardcode the literal
+   MA config-entry ID).
 
 ### Station list (automatic)
 
 There is no per-station mapping to edit. [`ha_template_sensors.yaml`](ha_template_sensors.yaml)
 defines one trigger-based template sensor, `sensor.ma_radio_favorites`, which:
 
-- calls `music_assistant.get_library` with `media_type: radio`, `favorite: true`,
-  `limit: 16`, `order_by: name`;
+- calls `music_assistant.get_library` for `media_type: radio` and then for
+  `media_type: playlist` (both `favorite: true`, `limit: 16`, `order_by: name`)
+  and merges the results: radios first, playlists in the remaining slots;
 - polls every 60 s, refreshes on HA start and on the `ma_favorites_refresh`
   event (the device calls `script.ma_favorites_refresh` after the API connects);
-- exposes `count` and `station_1..16_name`, `station_1..16_uri`,
+- exposes `count` and merged `station_1..16_name`, `station_1..16_uri`,
   `station_1..16_image` attributes;
 - keeps the last good list if MA is restarting/unavailable.
 
-Add, remove or rename a favorite in MA and the device list follows within a
-minute (or immediately after the refresh event). `station_count: 16` in
-[`esp-web-radio.yaml`](esp-web-radio.yaml) is the maximum number of slots;
-favorites beyond the first 16 by name are not shown. The offline fallback still
-covers only slots 1–4.
+Add, remove or rename a favorite (radio or playlist) in MA and the device list
+follows within a minute (or immediately after the refresh event).
+`station_count: 16` in [`esp-web-radio.yaml`](esp-web-radio.yaml) is the maximum
+number of slots; the merged list is truncated to 16, so if there are already 16
+radio favorites no playlist is shown. The offline fallback still covers only
+slots 1–4.
 
 ### Codec
 
@@ -520,7 +528,7 @@ Full migration plan (rollout order, validation checklist, rollback): see
 
 ## Station logos & artwork
 
-Each Stations-page button carries a **logo slot** (`st_logo_1..16`, 40×40
+Each Library-page button carries a **logo slot** (`st_logo_1..16`, 40×40
 accent-tinted rounded rect) whose child is an `lvgl.image` fed by **statically
 compiled images** — 12 entries live in
 [`packages/esp-web-radio-station_images.yaml`](packages/esp-web-radio-station_images.yaml)
@@ -529,6 +537,13 @@ build time, RGB565 + alpha ≈ 4.8 KB each, flash-resident). Until a logo is
 resolved, the tinted slot itself is the placeholder; PNG transparency
 composites over it. Slots 13–16 have no dedicated compiled image yet and use
 `station_img_1` as their initial `src` until a mapped logo arrives.
+
+The same mapping serves **playlists**: `station_N_image` is derived from the
+merged item name (`logo_<slug>.png`), so a playlist with a compiled icon shows
+it. When no compiled logo resolves, a playlist slot shows the `mdi-equalizer`
+note glyph (`st_note_N`); radio slots keep the plain tinted placeholder.
+`tools/sync_ma_favorites.py` now syncs both radio and playlist favorites
+(radios first, then playlists, capped at the same 16-slot limit).
 
 **Why static:** the former `online_image` download pipeline caused two
 abort-crashes (TLS certificate-verification abort against an IP-based
@@ -575,7 +590,7 @@ The title-bar clock (`lbl_time` in the LVGL `top_layer`) is fed by two time sour
 
 | Device mode | Condition | Clock source | Stations list / playback |
 |---|---|---|---|
-| **online** | HA API connected (`ha_connected`) | `esptime` — `platform: homeassistant` | MA radio favorites (`sensor.ma_radio_favorites` attributes); playback via the MA mirror (`library://` favorite URIs) |
+| **online** | HA API connected (`ha_connected`) | `esptime` — `platform: homeassistant` | MA library favorites (`sensor.ma_radio_favorites` attributes: radio + playlists); playback via the MA mirror (`library://radio/...` / `library://playlist/...` URIs) |
 | **wifi_only** | WiFi up, no HA API (`wifi_connected`) | `wifi_time` — `platform: sntp` (NTP-maintained local clock) | offline list (`offline_station_N_*`); native direct-URL playback |
 | **offline** | no WiFi (`wifi_connected == false`) | none — `lbl_time` hidden | AP setup page shown; no station list |
 

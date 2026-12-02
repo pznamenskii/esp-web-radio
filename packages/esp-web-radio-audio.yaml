@@ -150,6 +150,7 @@ media_player:
     on_play:
       - logger.log: "media player playing"
       - lambda: 'id(player_playing) = true;'
+      - script.execute: update_transport_state
       # Visualizer toggle (Info/Settings page): `visualizer_enabled` (persisted
       # global, settings page) gates the strip - show it only while enabled.
       # Re-enabling while playing re-shows the strip via the toggle row's own
@@ -166,6 +167,7 @@ media_player:
     on_pause:
       - logger.log: "media player paused"
       - lambda: 'id(player_playing) = false;'
+      - script.execute: update_transport_state
       - lvgl.widget.hide: mp_visualizer
       - lvgl.label.update:
           id: mp_lbl_play_icon
@@ -173,6 +175,7 @@ media_player:
     on_idle:
       - logger.log: "media player idle"
       - lambda: 'id(player_playing) = false;'
+      - script.execute: update_transport_state
       - lvgl.widget.hide: mp_visualizer
       # Progress/time widgets are temporarily disabled (see page_now_playing).
       # - lvgl.widget.hide: mp_lbl_elapsed
