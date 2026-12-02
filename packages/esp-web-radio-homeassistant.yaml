@@ -290,16 +290,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_1
-            - lvgl.widget.hide: st_note_1
           else:
             - lvgl.widget.hide: st_logo_pic_1
-            - if:
-                condition:
-                  lambda: 'return id(station_1_url).has_state() && id(station_1_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_1
-                else:
-                  - lvgl.widget.hide: st_note_1
 
   - platform: homeassistant
     id: station_2_img
@@ -317,16 +309,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_2
-            - lvgl.widget.hide: st_note_2
           else:
             - lvgl.widget.hide: st_logo_pic_2
-            - if:
-                condition:
-                  lambda: 'return id(station_2_url).has_state() && id(station_2_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_2
-                else:
-                  - lvgl.widget.hide: st_note_2
 
   - platform: homeassistant
     id: station_3_img
@@ -344,16 +328,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_3
-            - lvgl.widget.hide: st_note_3
           else:
             - lvgl.widget.hide: st_logo_pic_3
-            - if:
-                condition:
-                  lambda: 'return id(station_3_url).has_state() && id(station_3_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_3
-                else:
-                  - lvgl.widget.hide: st_note_3
 
   - platform: homeassistant
     id: station_4_img
@@ -371,16 +347,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_4
-            - lvgl.widget.hide: st_note_4
           else:
             - lvgl.widget.hide: st_logo_pic_4
-            - if:
-                condition:
-                  lambda: 'return id(station_4_url).has_state() && id(station_4_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_4
-                else:
-                  - lvgl.widget.hide: st_note_4
 
   - platform: homeassistant
     id: station_5_img
@@ -398,16 +366,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_5
-            - lvgl.widget.hide: st_note_5
           else:
             - lvgl.widget.hide: st_logo_pic_5
-            - if:
-                condition:
-                  lambda: 'return id(station_5_url).has_state() && id(station_5_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_5
-                else:
-                  - lvgl.widget.hide: st_note_5
 
   - platform: homeassistant
     id: station_6_img
@@ -425,16 +385,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_6
-            - lvgl.widget.hide: st_note_6
           else:
             - lvgl.widget.hide: st_logo_pic_6
-            - if:
-                condition:
-                  lambda: 'return id(station_6_url).has_state() && id(station_6_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_6
-                else:
-                  - lvgl.widget.hide: st_note_6
 
   - platform: homeassistant
     id: station_7_img
@@ -452,16 +404,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_7
-            - lvgl.widget.hide: st_note_7
           else:
             - lvgl.widget.hide: st_logo_pic_7
-            - if:
-                condition:
-                  lambda: 'return id(station_7_url).has_state() && id(station_7_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_7
-                else:
-                  - lvgl.widget.hide: st_note_7
 
   - platform: homeassistant
     id: station_8_img
@@ -479,16 +423,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_8
-            - lvgl.widget.hide: st_note_8
           else:
             - lvgl.widget.hide: st_logo_pic_8
-            - if:
-                condition:
-                  lambda: 'return id(station_8_url).has_state() && id(station_8_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_8
-                else:
-                  - lvgl.widget.hide: st_note_8
 
   - platform: homeassistant
     id: station_9_img
@@ -506,16 +442,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_9
-            - lvgl.widget.hide: st_note_9
           else:
             - lvgl.widget.hide: st_logo_pic_9
-            - if:
-                condition:
-                  lambda: 'return id(station_9_url).has_state() && id(station_9_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_9
-                else:
-                  - lvgl.widget.hide: st_note_9
 
   - platform: homeassistant
     id: station_10_img
@@ -533,16 +461,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_10
-            - lvgl.widget.hide: st_note_10
           else:
             - lvgl.widget.hide: st_logo_pic_10
-            - if:
-                condition:
-                  lambda: 'return id(station_10_url).has_state() && id(station_10_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_10
-                else:
-                  - lvgl.widget.hide: st_note_10
 
   - platform: homeassistant
     id: station_11_img
@@ -560,16 +480,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_11
-            - lvgl.widget.hide: st_note_11
           else:
             - lvgl.widget.hide: st_logo_pic_11
-            - if:
-                condition:
-                  lambda: 'return id(station_11_url).has_state() && id(station_11_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_11
-                else:
-                  - lvgl.widget.hide: st_note_11
 
   - platform: homeassistant
     id: station_12_img
@@ -587,16 +499,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_12
-            - lvgl.widget.hide: st_note_12
           else:
             - lvgl.widget.hide: st_logo_pic_12
-            - if:
-                condition:
-                  lambda: 'return id(station_12_url).has_state() && id(station_12_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_12
-                else:
-                  - lvgl.widget.hide: st_note_12
 
   - platform: homeassistant
     id: station_13_img
@@ -614,16 +518,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_13
-            - lvgl.widget.hide: st_note_13
           else:
             - lvgl.widget.hide: st_logo_pic_13
-            - if:
-                condition:
-                  lambda: 'return id(station_13_url).has_state() && id(station_13_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_13
-                else:
-                  - lvgl.widget.hide: st_note_13
 
   - platform: homeassistant
     id: station_14_img
@@ -641,16 +537,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_14
-            - lvgl.widget.hide: st_note_14
           else:
             - lvgl.widget.hide: st_logo_pic_14
-            - if:
-                condition:
-                  lambda: 'return id(station_14_url).has_state() && id(station_14_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_14
-                else:
-                  - lvgl.widget.hide: st_note_14
 
   - platform: homeassistant
     id: station_15_img
@@ -668,16 +556,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_15
-            - lvgl.widget.hide: st_note_15
           else:
             - lvgl.widget.hide: st_logo_pic_15
-            - if:
-                condition:
-                  lambda: 'return id(station_15_url).has_state() && id(station_15_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_15
-                else:
-                  - lvgl.widget.hide: st_note_15
 
   - platform: homeassistant
     id: station_16_img
@@ -695,16 +575,8 @@ text_sensor:
                   mapping: logo_mapping
                   value: !lambda 'return x;'
             - lvgl.widget.show: st_logo_pic_16
-            - lvgl.widget.hide: st_note_16
           else:
             - lvgl.widget.hide: st_logo_pic_16
-            - if:
-                condition:
-                  lambda: 'return id(station_16_url).has_state() && id(station_16_url).state.rfind("library://playlist/", 0) == 0;'
-                then:
-                  - lvgl.widget.show: st_note_16
-                else:
-                  - lvgl.widget.hide: st_note_16
 
   # Player state -> play/pause glyph on the central button (also mirrored by
   # the native media_player play-state triggers in esp-web-radio-audio.yaml;

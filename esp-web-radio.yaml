@@ -34,6 +34,9 @@ esphome:
   friendly_name: ESP Internet Radio
   comment: "ESP32-S3 WiFi internet radio (JC3248W535C display + PCM5102 DAC)"
   on_boot:
+    # TEMP DIAG (crash bisect): stage markers for the LoadStoreAlignment boot
+    # crash. Remove once the boot path is confirmed stable.
+    - logger.log: "bootstep: on_boot start"
     # Diagnostics: boot summary. The reset reason is reported by the RTC/IDF and
     # SURVIVES software reboots (see plans/troubleshooting-restarts.md), so a
     # spontaneous restart followed by an auto-reboot leaves a clear marker here.
@@ -47,11 +50,16 @@ esphome:
           - 'id(heap_free).has_state() ? id(heap_free).state : -1.0f'
           - 'id(psram_free).has_state() ? id(psram_free).state : -1.0f'
     - lvgl.page.show: page_now_playing
+    - logger.log: "bootstep: page shown"
     - light.turn_on: backlight
+    - logger.log: "bootstep: backlight on"
     - lambda: 'id(boot_done) = true;'
     - script.execute: refresh_stations   # populate the Stations page for the current mode
+    - logger.log: "bootstep: refresh_stations returned"
     - script.execute: update_transport_state   # prev/next start disabled (idle)
+    - logger.log: "bootstep: update_transport_state returned"
     - script.execute: sync_volume_ui     # boot volume restore -> mirror + popup UI
+    - logger.log: "bootstep: sync_volume_ui returned"
     # Boot volume OVERRIDE (Info/Settings page): apply the CONFIGURED
     # `startup_volume` (persisted global, editable via the settings popup)
     # instead of the component-restored live volume. Deliberate deviation from
