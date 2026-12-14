@@ -6,6 +6,14 @@
 # authored in landscape coordinates.
 # ==============================================================================
 
+substitutions:
+  # Effective ADC-pin -> battery-voltage scaling. The on-board divider is
+  # R26 33k / R27 100k (ideal x1.33), but the ESP32-S3 ADC input impedance
+  # loads this high-impedance divider, so the effective factor measured on this
+  # board is ~1.75. Tune by comparing the Settings "Батарея" voltage with a
+  # multimeter on the battery while the device runs.
+  battery_scale: "1.75"
+
 # QSPI bus used by the display. `type: quad` -> single clock + 4 data lines.
 spi:
   - id: display_qspi

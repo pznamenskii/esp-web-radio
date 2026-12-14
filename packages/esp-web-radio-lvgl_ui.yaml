@@ -216,8 +216,9 @@ script:
             return;
           }
           float raw = id(battery_adc).state;
-          // Divider R26 33k / R27 100k -> battery voltage = pin voltage * 1.33.
-          float v = raw * 1.33f;
+          // Effective ADC-pin -> battery scaling (substitution; the ideal
+          // divider x1.33 is loaded down by the ESP32-S3 ADC input impedance).
+          float v = raw * ${battery_scale};
           id(battery_raw) = raw;
           id(battery_volts) = v;
           // SOC: piecewise-linear LiPo curve (4.20 V = 100 %, 3.30 V = 0 %).
@@ -239,14 +240,19 @@ script:
             }
           }
           id(battery_percent) = p;
-          // Charging: threshold with hysteresis + rising-trend fallback.
+          // Charging detection (approximate - the board exposes no charge-status
+          // GPIO, only the IP5306). The charger holds the sensed voltage high
+          // and/or rising, so: high voltage => charging; a clear rising trend =>
+          // charging; a clear falling trend => not charging. Thresholds assume
+          // the effective scaling above.
           bool charging = id(battery_charging);
-          if (v >= 4.15f) {
+          float prev = id(battery_prev_voltage);
+          if (v >= 3.95f) {
             charging = true;
-          } else if (v <= 4.05f) {
+          } else if (prev > 0.1f && (v - prev) >= 0.02f) {
+            charging = true;
+          } else if (prev > 0.1f && (v - prev) <= -0.02f) {
             charging = false;
-          } else if (id(battery_prev_voltage) > 0.0f && (v - id(battery_prev_voltage)) >= 0.02f && v > 3.95f) {
-            charging = true;
           }
           id(battery_charging) = charging;
           id(battery_prev_voltage) = v;
