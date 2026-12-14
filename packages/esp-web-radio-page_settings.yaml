@@ -43,14 +43,17 @@
 #     in esp-web-radio-hardware.yaml (no extra timer scripts, per project
 #     review).
 #
-# Geometry: 5 fixed info rows (48 px tall, 56 px pitch - the original
-# comfortable spacing) starting at y=54; the fifth row ends at y=326, below
+# Geometry: 9 fixed rows (48 px tall, 56 px pitch) starting at y=54. Rows 1..5
+# are live info (WiFi signal, uptime, startup volume, visualizer toggle, last
+# reset reason); rows 6..7 are battery info (percent, charging state); rows 8..9
+# are action buttons (reboot, red power off). The ninth row ends at y=550, below
 # the visible area, so the page is vertically SCROLLABLE (scrollbar_mode AUTO,
-# same pattern as the Stations page - content pans under the transparent
-# bottom nav overlay). Static-layout contract: hide/show only, absolute fixed
+# same pattern as the Stations page - content pans under the transparent bottom
+# nav overlay). Static-layout contract: hide/show only, absolute fixed
 # positions - no reflow; scrolling never re-lays out siblings. The startup-
-# volume popup is page content too (fixed 380x50 slot at y=222, drawn last so
-# it renders on top of the rows) and pans with the page like any child.
+# volume popup (fixed 380x50 slot at y=222) and the confirm popup (380x120 at
+# y=130) are page content too, drawn last so they render on top of the rows, and
+# pan with the page like any child.
 # ==============================================================================
 
 globals:
@@ -75,6 +78,13 @@ globals:
     type: bool
     restore_value: true
     initial_value: "true"
+  # Pending confirm action for the reboot / power-off buttons: 0 = none,
+  # 1 = reboot, 2 = power off. Set by the row taps, consumed by
+  # `confirm_settings_action` (the popup's "Подтвердить" button).
+  - id: confirm_action
+    type: int
+    restore_value: no
+    initial_value: "0"
 
 script:
   # ---------------------------------------------------------------------------
@@ -140,6 +150,44 @@ script:
                 text: !lambda 'return id(reset_reason).state.c_str();'
           else:
             - lvgl.widget.hide: settings_row_reset
+      # Battery rows (percent + charging state): sourced from the globals set by
+      # `update_battery_status` (packages/esp-web-radio-lvgl_ui.yaml) and the
+      # `battery_voltage` ADC sensor (packages/esp-web-radio-hardware.yaml).
+      # Rows show "—" until the first ADC reading arrives.
+      - if:
+          condition:
+            lambda: 'return id(battery_voltage).has_state();'
+          then:
+            - lvgl.label.update:
+                id: settings_lbl_battery
+                text: !lambda |-
+                  char buf[8];
+                  snprintf(buf, sizeof(buf), "%d%%", id(battery_percent));
+                  return buf;
+            - lvgl.label.update:
+                id: settings_lbl_battery_icon
+                text: !lambda |-
+                  if (id(battery_charging)) return "${battery_charging}";
+                  int p = id(battery_percent);
+                  if (p < 10) return "${battery_outline}";
+                  if (p < 30) return "${battery_20}";
+                  if (p < 50) return "${battery_40}";
+                  if (p < 70) return "${battery_60}";
+                  if (p < 90) return "${battery_80}";
+                  return "${battery_full}";
+            - lvgl.label.update:
+                id: settings_lbl_charging
+                text: !lambda 'return id(battery_charging) ? "Заряжается" : "Не заряжается";'
+            - lambda: |-
+                uint32_t c = id(battery_charging) ? ${color_ok} : (id(battery_percent) < 15 ? ${color_danger} : ${color_accent});
+                lv_obj_set_style_text_color(id(settings_lbl_battery_icon), lv_color_hex(c), 0);
+          else:
+            - lvgl.label.update:
+                id: settings_lbl_battery
+                text: "—"
+            - lvgl.label.update:
+                id: settings_lbl_charging
+                text: "—"
 
   # ---------------------------------------------------------------------------
   # Startup-volume popup (page-local, mirrors the Now Playing volume popup
@@ -166,11 +214,46 @@ script:
       - delay: 5s
       - lvgl.widget.hide: settings_vol_popup
 
+  # ---------------------------------------------------------------------------
+  # Confirm popup for the destructive rows (reboot / power off): shows a
+  # question matching `confirm_action`, auto-hides after 8 s. `mode: restart`
+  # restarts the countdown on every re-trigger.
+  # ---------------------------------------------------------------------------
+  - id: show_settings_confirm_popup
+    mode: restart
+    then:
+      - lvgl.label.update:
+          id: settings_lbl_confirm
+          text: !lambda |-
+            return id(confirm_action) == 2 ? "Выключить устройство?" : "Перезагрузить устройство?";
+      - lvgl.widget.show: settings_confirm_popup
+      - delay: 8s
+      - lvgl.widget.hide: settings_confirm_popup
+
+  # ---------------------------------------------------------------------------
+  # Execute the confirmed action: 2 = power off (deep sleep), else reboot
+  # (restart button). Hides the popup and clears the pending flag.
+  # ---------------------------------------------------------------------------
+  - id: confirm_settings_action
+    then:
+      - lvgl.widget.hide: settings_confirm_popup
+      - if:
+          condition:
+            lambda: 'return id(confirm_action) == 2;'
+          then:
+            - logger.log: "[UI] power off -> deep sleep"
+            - deep_sleep.enter:
+                id: power_off
+          else:
+            - logger.log: "[UI] reboot -> restart button"
+            - button.press: btn_restart
+      - lambda: 'id(confirm_action) = 0;'
+
 lvgl:
   pages:
     - id: page_settings
       pad_all: 0
-      # Vertical scrollbar (AUTO) once the 5 rows exceed the 320 px viewport -
+      # Vertical scrollbar (AUTO) once the 9 rows exceed the 320 px viewport -
       # the same scrollable-page pattern as page_stations. The bottom nav bar
       # is a top_layer overlay, so scrolled content pans under it.
       scrollbar_mode: "AUTO"
@@ -421,6 +504,153 @@ lvgl:
                   height: 48
                   text: "—"
                   text_align: RIGHT
+        # ── Row 6: battery state of charge (percent; from the ADC sensor) ──
+        - obj:
+            id: settings_row_battery
+            styles: station_button
+            x: 16
+            y: 334
+            width: 448
+            height: 48
+            pad_all: 0
+            scrollbar_mode: "OFF"
+            scrollable: false
+            widgets:
+              - label:
+                  id: settings_lbl_battery_icon
+                  x: 14
+                  y: 8
+                  width: 32
+                  height: 32
+                  text: "${battery_full}"
+                  text_font: menu24
+                  text_color: ${color_accent}
+              - label:
+                  id: settings_lbl_battery_caption
+                  styles: text_body
+                  x: 54
+                  y: 0
+                  width: 220
+                  height: 48
+                  text: "Батарея"
+                  text_align: LEFT
+              - label:
+                  id: settings_lbl_battery
+                  styles: text_body
+                  x: 280
+                  y: 0
+                  width: 152
+                  height: 48
+                  text: "—"
+                  text_align: RIGHT
+        # ── Row 7: charging state (voltage-based approximation) ──
+        - obj:
+            id: settings_row_charging
+            styles: station_button
+            x: 16
+            y: 390
+            width: 448
+            height: 48
+            pad_all: 0
+            scrollbar_mode: "OFF"
+            scrollable: false
+            widgets:
+              - label:
+                  id: settings_lbl_charging_icon
+                  x: 14
+                  y: 8
+                  width: 32
+                  height: 32
+                  text: "${battery_charging}"
+                  text_font: menu24
+                  text_color: ${color_accent}
+              - label:
+                  id: settings_lbl_charging_caption
+                  styles: text_body
+                  x: 54
+                  y: 0
+                  width: 220
+                  height: 48
+                  text: "Зарядка"
+                  text_align: LEFT
+              - label:
+                  id: settings_lbl_charging
+                  styles: text_body
+                  x: 280
+                  y: 0
+                  width: 152
+                  height: 48
+                  text: "—"
+                  text_align: RIGHT
+        # ── Row 8: reboot (opens the confirm popup) ──
+        - button:
+            id: settings_row_reboot
+            styles: station_button
+            x: 16
+            y: 446
+            width: 448
+            height: 48
+            pad_all: 0
+            scrollbar_mode: "OFF"
+            scrollable: false
+            on_click:
+              - logger.log: "[UI] CLICKED reboot row"
+              - lambda: 'id(confirm_action) = 1;'
+              - script.execute: show_settings_confirm_popup
+            widgets:
+              - label:
+                  id: settings_lbl_reboot_icon
+                  x: 14
+                  y: 8
+                  width: 32
+                  height: 32
+                  text: "${text_restart}"
+                  text_font: menu24
+                  text_color: ${color_accent}
+              - label:
+                  id: settings_lbl_reboot_caption
+                  styles: text_body
+                  x: 54
+                  y: 0
+                  width: 320
+                  height: 48
+                  text: "Перезагрузить устройство"
+                  text_align: LEFT
+        # ── Row 9: power off (red; opens the confirm popup) ──
+        - button:
+            id: settings_row_power_off
+            styles: danger_button
+            x: 16
+            y: 502
+            width: 448
+            height: 48
+            pad_all: 0
+            scrollbar_mode: "OFF"
+            scrollable: false
+            on_click:
+              - logger.log: "[UI] CLICKED power off row"
+              - lambda: 'id(confirm_action) = 2;'
+              - script.execute: show_settings_confirm_popup
+            widgets:
+              - label:
+                  id: settings_lbl_power_icon
+                  x: 14
+                  y: 8
+                  width: 32
+                  height: 32
+                  text: "${text_power}"
+                  text_font: menu24
+                  text_color: 0xFFFFFF
+              - label:
+                  id: settings_lbl_power_caption
+                  styles: text_body
+                  x: 54
+                  y: 0
+                  width: 320
+                  height: 48
+                  text: "Выключить устройство"
+                  text_align: LEFT
+                  text_color: 0xFFFFFF
         # ── Startup-volume popup overlay ──
         # Same pattern as the Now Playing volume popup (page-level, drawn LAST
         # so it renders on top of the rows): horizontal slider + percent label,
@@ -430,14 +660,14 @@ lvgl:
         # It is page content, so it pans with the page when the user scrolls -
         # and always reappears over the same rows (the row that opens it sits
         # directly above, so the popup lands right under the tapped row).
-        # ISSUE 4 FIX: bottom spacer. The 5 rows end at y=326 while the page is
+        # ISSUE 4 FIX: bottom spacer. The 9 rows end at y=550 while the page is
         # 320 px tall and the transparent bottom nav overlays y=294..320. This
         # invisible spacer extends the scrollable content so the last row can be
         # scrolled fully above the nav bar (no reflow, absolute position).
         - obj:
             id: settings_bottom_spacer
             x: 0
-            y: 326
+            y: 558
             width: 1
             height: 40
             bg_opa: TRANSP
@@ -501,3 +731,60 @@ lvgl:
                   long_mode: CLIP
                   text_font: ${font_body}
                   text_color: ${color_text_primary}
+        # ── Confirm popup (reboot / power off): drawn last so it renders above
+        # the rows. The question text is set by show_settings_confirm_popup from
+        # the pending `confirm_action`; "Подтвердить" runs confirm_settings_action.
+        - obj:
+            id: settings_confirm_popup
+            styles: panel
+            x: 50
+            y: 130
+            width: 380
+            height: 120
+            pad_all: 0
+            scrollbar_mode: "OFF"
+            clickable: true
+            hidden: true
+            widgets:
+              - label:
+                  id: settings_lbl_confirm
+                  x: 20
+                  y: 16
+                  width: 340
+                  height: 40
+                  text: "Выключить устройство?"
+                  text_font: ${font_body}
+                  text_color: ${color_text_primary}
+                  text_align: CENTER
+              - button:
+                  id: settings_btn_confirm_cancel
+                  styles: station_button
+                  x: 30
+                  y: 66
+                  width: 150
+                  height: 40
+                  on_click:
+                    - logger.log: "[UI] CLICKED confirm cancel"
+                    - lvgl.widget.hide: settings_confirm_popup
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Отмена"
+                        text_font: ${font_body}
+                        text_color: ${color_text_primary}
+              - button:
+                  id: settings_btn_confirm_ok
+                  styles: danger_button
+                  x: 200
+                  y: 66
+                  width: 150
+                  height: 40
+                  on_click:
+                    - logger.log: "[UI] CLICKED confirm ok"
+                    - script.execute: confirm_settings_action
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Подтвердить"
+                        text_font: ${font_body}
+                        text_color: 0xFFFFFF

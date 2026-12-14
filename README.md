@@ -32,7 +32,8 @@ ESP32-S3 WiFi internet radio with a 480×320 LVGL touchscreen UI, I2S output to 
   - Transport controls: prev/next track (enabled only while a playlist or a non-radio MA stream plays — disabled for radio stations and idle), play/pause, mute (-/+ with a popup slider)
 - **Library page (Stations)** — a second LVGL page listing every available library item as a button: a dynamic 2×8 grid (up to 16 slots) filled automatically from the MA favorites (`sensor.ma_radio_favorites` attributes — radio stations first, then playlists) while the API is connected, or from the hardcoded offline list when it is not. Empty slots hide automatically; a playlist without a compiled logo shows the shared accent **equalizer (note) icon** in its logo slot (no extra LVGL widgets); a vertical scrollbar appears once more than 8 items are active; pressing an item plays it and returns to Now Playing.
 - **Last stream restore** — the last selected library item (radio or playlist) is persisted across reboots (`last_stream_uri` / `last_stream_name` globals with `restore_value: yes`) and restored once the HA attributes arrive: `restore_last_stream` matches the saved URI against the current slots and re-runs `play_station`, so the device resumes the same stream after a power cycle. If the item is no longer in the library, the saved URI is cleared.
-- **Info/Settings page** — the third swipeable LVGL page with device info + settings: **WiFi signal level** (signal-strength icon `wifi_25/50/75/100` picked by RSSI thresholds −50/−65/−78 dBm plus a numeric dBm label; driven by the local `wifi_signal` sensor, which measures the ESP32 radio itself — so it also works in wifi-only/no-HA mode), **uptime** (`uptime` + `uptime_human`, formatted days/hours/minutes), **editable startup volume** (a persisted `startup_volume` global shown as a percentage; tapping the row opens a popup slider that stores the value, applies it to the player immediately for audible feedback, and is re-applied at boot as the boot volume — overriding the component-restored live volume), **visualizer toggle** (an LVGL switch bound to the persisted `visualizer_enabled` global that gates the Now Playing spectrum strip: while off the strip never shows even during playback and the animation driver does no work — the FFT/speaker tap keeps running, only the strip + animation are gated), and **last reset reason** (the `debug.reset_reason` text sensor — power-on/software/watchdog/brownout etc.; the reason survives software reboots, so it names what ended the previous session; the row shows only while the sensor has a state). The page scrolls vertically once the 5 rows exceed the viewport (Stations-page scrollbar pattern). Row icons come from `menu24` (cogs, wifi-strength, volume-high, restart) plus one new 24 px glyph `mdi-equalizer` for the visualizer row — negligible flash cost.
+- **Info/Settings page** — the third swipeable LVGL page with device info + settings: **WiFi signal level** (signal-strength icon `wifi_25/50/75/100` picked by RSSI thresholds −50/−65/−78 dBm plus a numeric dBm label; driven by the local `wifi_signal` sensor, which measures the ESP32 radio itself — so it also works in wifi-only/no-HA mode), **uptime** (`uptime` + `uptime_human`, formatted days/hours/minutes), **editable startup volume** (a persisted `startup_volume` global shown as a percentage; tapping the row opens a popup slider that stores the value, applies it to the player immediately for audible feedback, and is re-applied at boot as the boot volume — overriding the component-restored live volume), **visualizer toggle** (an LVGL switch bound to the persisted `visualizer_enabled` global that gates the Now Playing spectrum strip: while off the strip never shows even during playback and the animation driver does no work — the FFT/speaker tap keeps running, only the strip + animation are gated), **last reset reason** (the `debug.reset_reason` text sensor — power-on/software/watchdog/brownout etc.; the reason survives software reboots, so it names what ended the previous session; the row shows only while the sensor has a state), plus the **battery** rows (percent, charging state) and the **reboot / power-off** buttons. The page scrolls vertically once the 9 rows exceed the viewport (Stations-page scrollbar pattern). Row icons come from `menu24` (cogs, wifi-strength, volume-high, restart, power, battery) plus the `mdi-equalizer` glyph for the visualizer row — negligible flash cost.
+- **Battery monitor & power controls** — the on-board "BATT" connector's battery voltage is read on GPIO5 through the board divider (R26 33 kΩ / R27 100 kΩ → ×1.33, ADC `attenuation: 11db`; I2S LRCLK was moved to GPIO14 to free the pin). The SOC (piecewise-linear LiPo curve) and the charging flag (voltage threshold ≥ 4.15 V with hysteresis + rising-trend fallback) drive a battery glyph in the system bar and two info rows on the Info/Settings page. The Settings page also gained a **Перезагрузить** button (ESPHome `restart`) and a red **Выключить** button (`deep_sleep`), both behind a confirm popup.
 - **No-HA local stations** — with WiFi up but the Home Assistant API unreachable, the Stations page falls back to the built-in list in [`packages/esp-web-radio-offline_stations.yaml`](packages/esp-web-radio-offline_stations.yaml) and playback goes straight to the direct stream URL via the local media player. When HA reconnects, station names and playback routing switch back to Home Assistant automatically.
 - **Home Assistant integration** — encrypted native API; the player, DAC mute switch, and media info are exposed automatically. A status indicator in the top layer (`lbl_hastatus`, `mdi-home-assistant` glyph) appears when a Home Assistant client connects and disappears on disconnect.
 - **Clock with local fallback** — the title-bar clock (`lbl_time`) shows HA-provided time while the API is connected; when WiFi is up but HA is not, it falls back to an NTP-maintained local clock (`sntp`, `pool.ntp.org` / `time.google.com`); with no WiFi the clock hides. See [Time sync & device modes](#time-sync--device-modes).
@@ -55,6 +56,7 @@ ESP32-S3 WiFi internet radio with a 480×320 LVGL touchscreen UI, I2S output to 
 | Backlight | Dedicated LEDC PWM output on GPIO1 (5 kHz, active high) — the panel driver does **not** manage the backlight. Exposed as a dimmable monochromatic light (`backlight`), restored `ALWAYS_ON` |
 | DAC | PCM5102-style I2S stereo decoder, line-level analog out to an external amplifier |
 | Status sensor | `binary_sensor` (platform `status`) "ESP Media Player Radio Status" |
+| Battery | 1S Li-Ion/LiPo via the on-board "BATT" connector + IP5306 charger; voltage sensed on GPIO5 (divider R26 33 kΩ / R27 100 kΩ → ×1.33, ADC `attenuation: 11db`); charging state inferred from the sensed voltage |
 
 ### Wiring (from [`packages/esp-web-radio-hardware.yaml`](packages/esp-web-radio-hardware.yaml) and [`packages/esp-web-radio-audio.yaml`](packages/esp-web-radio-audio.yaml))
 
@@ -66,10 +68,11 @@ ESP32-S3 WiFi internet radio with a 480×320 LVGL touchscreen UI, I2S output to 
 | Touch I2C SDA / SCL | 4 / 8 | 400 kHz |
 | Backlight (LEDC) | 1 | 5 kHz PWM, active high |
 | I2S BCLK | 6 | |
-| I2S LRCLK | 5 | |
+| I2S LRCLK | 14 | moved off GPIO5, which now reads the battery ADC |
 | I2S DOUT | 15 | to PCM5102 DIN |
 | I2S MCLK | 16 | optional — see note below |
 | DAC MUTE (XSMT) | 7 | active low: LOW mutes |
+| Battery ADC | 5 | on-board "BATT" divider R26 33 kΩ / R27 100 kΩ (×1.33); ADC `attenuation: 11db` |
 
 **PCM5102 notes** (documented in the audio package):
 - The PCM5102 has a **built-in PLL**, so an external MCLK may not be required; MCLK is still wired to GPIO16.
@@ -249,6 +252,9 @@ All colors and widget defaults are centralized in [`packages/lvgl_theme.yaml`](p
 | `color_text_primary` | `0xF1F5F9` | Main text |
 | `color_text_muted` | `0x8E9FB8` | Secondary text |
 | `color_border` | `0x162038` | Borders (same hue as panels) |
+| `color_ok` | `0x39D19C` | Charging / healthy battery (mint green) |
+| `color_danger` | `0xFF3B30` | Destructive action / low battery (red) |
+| `color_danger_dark` | `0xC81E1E` | Danger gradient end |
 
 Plus font aliases: `font_body` → `f_body`, `font_small` → `f_small`, `font_title` → `f_title`, `font_icon` → `menu24`.
 
@@ -260,7 +266,7 @@ Plus font aliases: `font_body` → `f_body`, `font_small` → `f_small`, `font_t
 
 Named styles referenced by pages with `styles: <name>`:
 
-`card`, `panel`, `icon_button`, `primary_button`, `text_primary`, `text_muted`, `text_title`, `text_body`, `text_small`, `controls_row`, `station_button`.
+`card`, `panel`, `icon_button`, `primary_button`, `text_primary`, `text_muted`, `text_title`, `text_body`, `text_small`, `controls_row`, `station_button`, `danger_button`.
 
 ### Theming rule
 
@@ -293,16 +299,19 @@ Three swipeable pages (480×320 landscape, LVGL `rotation: 270` — landscape ro
 
 #### Info/Settings page (`page_settings`)
 
-[`packages/esp-web-radio-page_settings.yaml`](packages/esp-web-radio-page_settings.yaml) defines `page_settings`, the third swipeable page (reached by a left swipe from Stations; wraps to Now Playing). Fixed 5-row layout (48 px rows at the original 56 px pitch, ending at y=326) — the page is vertically scrollable (`scrollbar_mode: AUTO`, Stations-page pattern) once the rows exceed the 320 px viewport, so content pans under the transparent bottom nav overlay; static-layout contract (hide/show only, absolute positions, no reflow):
+[`packages/esp-web-radio-page_settings.yaml`](packages/esp-web-radio-page_settings.yaml) defines `page_settings`, the third swipeable page (reached by a left swipe from Stations; wraps to Now Playing). Fixed 9-row layout (48 px rows at the original 56 px pitch, ending at y=550) — the page is vertically scrollable (`scrollbar_mode: AUTO`, Stations-page pattern) once the rows exceed the 320 px viewport, so content pans under the transparent bottom nav overlay; static-layout contract (hide/show only, absolute positions, no reflow):
 
 - **WiFi signal** — a `wifi_signal` sensor (ESPHome `platform: wifi_signal`, re-added to [`packages/esp-web-radio-homeassistant.yaml`](packages/esp-web-radio-homeassistant.yaml)) feeds the `refresh_settings_info` script, which picks the signal-strength glyph by threshold (`wifi_100` ≥ −50 dBm, `wifi_75` ≥ −65 dBm, `wifi_50` ≥ −78 dBm, else `wifi_25`) and shows the numeric dBm label. Because the sensor measures the ESP32's own radio, the row works identically in HA-connected and wifi-only modes; while disconnected the icon dims to the lowest bar and the dBm label hides.
 - **Uptime** — the `uptime` sensor (re-added) drives the `uptime_human` template text sensor (re-added), formatted `Xd Xh Xm` / `Xh Xm` / `Xm`; the label updates every 60 s via `refresh_settings_info`.
 - **Startup volume (editable)** — a persisted `startup_volume` float global (`restore_value: true`, default 50 %) displayed as a percentage. Tapping the row (a `button` with the stations `station_button` style, so it visibly reacts to touch) opens a page-local popup (`settings_vol_popup`: horizontal slider + percent label, drawn last over the rows) that mirrors the Now Playing volume popup pattern — `show_settings_vol_popup` script with `mode: restart` and a 5 s auto-hide. On release the value is stored in the global, pushed to the player right away via the native `media_player.volume_set` action (audible feedback; the existing `on_volume` trigger keeps the Now Playing popup slider/percent label in sync) and the row label is refreshed via `refresh_settings_info`. At boot ([`esp-web-radio.yaml`](esp-web-radio.yaml)), after `sync_volume_ui`, the CONFIGURED `startup_volume` is re-applied with a guarded `volume_set` — deliberately overriding the component-restored live volume so the user-configured boot level wins (deviation from pure component-volume-restore, documented in code comments).
 - **Visualizer toggle** — an LVGL `switch` (`settings_sw_visualizer`) bound to the persisted `visualizer_enabled` bool global (default ON). It gates the Now Playing spectrum strip: `on_play` shows `mp_visualizer` only while enabled, and the `viz_animation` interval skips all work while disabled (both the strip visibility AND the bar-math updates — one flag check per tick). Re-enabling while playing re-shows the strip; pause/idle hiding stays unconditional. The FFT/speaker tap (`spectrum_tap`) keeps running regardless — only the LVGL strip + animation are gated. UI-only setting: no HA switch mirror (the project has no template-switch pattern; two-way sync would risk echo loops).
 - **Last reset reason** — the `reset_reason` text sensor of the `debug` component ([`esp-web-radio.yaml`](esp-web-radio.yaml)) feeds the row via `refresh_settings_info`; the reason is reported by hardware/RTC and **survives software reboots**, so after a spontaneous restart this row names what ended the previous session (power-on, software, watchdog, brown-out…). The whole row starts hidden and appears only while the sensor has a state (hide-only, no reflow). Diagnosing restarts: [`plans/troubleshooting-restarts.md`](plans/troubleshooting-restarts.md).
+- **Battery (percent)** — the `battery_voltage` ADC sensor (GPIO5, `attenuation: 11db`, ×1.33 divider) feeds `update_battery_status` ([`packages/esp-web-radio-lvgl_ui.yaml`](packages/esp-web-radio-lvgl_ui.yaml)), which maps the voltage to a SOC percent (piecewise-linear LiPo curve), refreshes the system-bar glyph and re-runs `refresh_settings_info` for this row. Shows "—" until the first reading.
+- **Charging state** — the same script sets the `battery_charging` flag from the sensed voltage (threshold ≥ 4.15 V with hysteresis down to 4.05 V, plus a rising-trend fallback — the IP5306 raises the sensed voltage while charging, so this is an approximation). The row shows "Заряжается" / "Не заряжается".
+- **Reboot / power off** — a **Перезагрузить** button (ESPHome `button` platform `restart`, `btn_restart`) and a red **Выключить** button (`deep_sleep` `power_off`, `sleep_duration: 1h`). Both open the page-local `settings_confirm_popup` (pending `confirm_action` global: 1 = reboot, 2 = power off) and run on confirm; the red row uses the new `danger_button` style.
 - **Idle/inactivity behavior** (no settings row — behavior, not data): the volume popup auto-dismisses after 5 s of inactivity (`show_volume_popup`, `mode: restart`) and waking the device from global idle (LVGL `on_idle` sleep) returns to Now Playing — implemented inside the native `touchscreen.on_release` wake handler ([`packages/esp-web-radio-hardware.yaml`](packages/esp-web-radio-hardware.yaml)) that performs `lvgl.resume`, without extra timer scripts.
 
-The page title uses the cogs glyph (`text_nav_settings`); row icons come from `menu24` (wifi-strength-1..4, volume-high, restart) plus one new 24 px glyph `mdi-equalizer` (`text_equalizer`) for the visualizer toggle row — negligible flash cost.
+The page title uses the cogs glyph (`text_nav_settings`); row icons come from `menu24` (wifi-strength-1..4, volume-high, restart) plus `mdi-equalizer` (`text_equalizer`) for the visualizer toggle row, `mdi-power` (`text_power`) for the power-off button and the battery set (`battery_outline/20/40/60/80/full`, `battery_charging`) for the battery rows and the system-bar glyph — negligible flash cost.
 
 #### AP setup page (`page_ap_setup`)
 
@@ -383,6 +392,11 @@ Driven by [`packages/esp-web-radio-homeassistant.yaml`](packages/esp-web-radio-h
 | `settings_sw_visualizer` | switch | `visualizer_enabled` persisted global — gates `mp_visualizer` show on `on_play` + all `viz_animation` work | UI → global/now-playing |
 | `settings_vol_slider` / `settings_lbl_vol_value` | slider / label | `startup_volume` global — on release: store + native `volume_set` (audible feedback; `on_volume` keeps the Now Playing popup in sync) | UI → native/global |
 | `settings_lbl_reset_reason` | label | `reset_reason` debug text sensor (last reset reason) via `refresh_settings_info`; row `settings_row_reset` shown only while the sensor has a state | native → UI |
+| `battery_status` | label | `battery_voltage` ADC → SOC + charging (`update_battery_status`); system-bar glyph + colour (charging green / low red) | native → UI |
+| `settings_lbl_battery` / `settings_lbl_battery_icon` | label | `battery_percent` global + charging glyph via `refresh_settings_info` | native → UI |
+| `settings_lbl_charging` | label | `battery_charging` global ("Заряжается"/"Не заряжается") via `refresh_settings_info` | native → UI |
+| `settings_row_reboot` / `settings_row_power_off` | button | open `settings_confirm_popup` (`confirm_action` 1/2) → `button.press: btn_restart` / `deep_sleep.enter: power_off` | UI → native |
+| `wifi_status` | label | `wifi_level` RSSI → strength glyph (`wifi_25/50/75/100`) via `update_wifi_status_icon` (guarded off in AP mode) | native → UI |
 | `mp_btn_play` | button | toggles play/pause via HA when connected (`player_playing` decides which); ignored offline | UI → HA |
 | `mp_btn_prev` | button | previous MA track (`media_previous_track`); enabled only while a playlist/non-radio stream plays (`update_transport_state`), disabled + dimmed for radio/idle and in offline mode | UI → MA |
 | `mp_btn_next` | button | next MA track (`media_next_track`); same enable rule as prev | UI → MA |
@@ -660,7 +674,7 @@ Centralized in [`packages/display-fonts.yaml`](packages/display-fonts.yaml).
 
 - **Cyrillic + Latin coverage** — station names can contain Cyrillic (e.g. "Радио Дача"), so every text font includes the Cyrillic alphabet alongside ASCII (explicit glyph strings including `Ёё«»—–°`). The icon-only fonts `menu32` / `nav20` keep a minimal base set (space glyph only) to limit flash usage.
 - **Google Fonts** — fonts are loaded from `gfonts://Roboto` (no local font files needed for text).
-- **MDI webfont extras** — UI icons come from `fonts/materialdesignicons-webfont.ttf`, embedded via font `extras` (13 glyphs in `menu24` incl. `mdi-restart` + `mdi-equalizer`, 7 in `menu32`, 3 in `nav20`). Each icon is exposed as a `text_*` / `wifi_*` substitution so pages reference readable names instead of raw code points.
+- **MDI webfont extras** — UI icons come from `fonts/materialdesignicons-webfont.ttf`, embedded via font `extras` (21 glyphs in `menu24` incl. `mdi-restart`, `mdi-equalizer`, `mdi-power` + the battery set, 7 in `menu32`, 3 in `nav20`). Each icon is exposed as a `text_*` / `wifi_*` / `battery_*` substitution so pages reference readable names instead of raw code points.
 
 | Font id | Size | Used for |
 |---|---|---|
@@ -672,7 +686,7 @@ Centralized in [`packages/display-fonts.yaml`](packages/display-fonts.yaml).
 | `f_body` | 17 px | Body text, time labels, LVGL `default_font` (`${font_body}`) |
 | `f_small` | 13 px | Small/muted labels (`${font_small}`) |
 
-Icon substitutions defined: `text_hastatus` (mdi-home-assistant), `text_nav_playing` (mdi-play-circle-outline), `text_nav_settings` (mdi-cogs), `text_nav_stations` (mdi-radio), `wifi_25/50/75/100` (mdi-wifi-strength-1..4), `text_wifi` (mdi-wifi), `text_wifi_cog` (mdi-wifi-cog), `text_play`, `text_pause`, `text_skip_prev`, `text_skip_next`, `text_volume_high`, `text_volume_plus`, `text_volume_minus`, `text_volume_off`, `text_restart` (mdi-restart), `text_equalizer` (mdi-equalizer).
+Icon substitutions defined: `text_hastatus` (mdi-home-assistant), `text_nav_playing` (mdi-play-circle-outline), `text_nav_settings` (mdi-cogs), `text_nav_stations` (mdi-radio), `wifi_25/50/75/100` (mdi-wifi-strength-1..4), `text_wifi` (mdi-wifi), `text_wifi_cog` (mdi-wifi-cog), `text_play`, `text_pause`, `text_skip_prev`, `text_skip_next`, `text_volume_high`, `text_volume_plus`, `text_volume_minus`, `text_volume_off`, `text_restart` (mdi-restart), `text_equalizer` (mdi-equalizer), `text_power` (mdi-power), `battery_outline/20/40/60/80/full` (mdi-battery-*), `battery_charging` (mdi-battery-charging).
 
 ---
 

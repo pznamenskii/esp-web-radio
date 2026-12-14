@@ -109,3 +109,75 @@ binary_sensor:
   - platform: status
     name: "ESP Media Player Radio Status"
     id: radio_status
+
+# ---------------------------------------------------------------------------
+# Battery monitor (on-board "BATT" connector)
+#
+# The board senses battery voltage on GPIO5 through a divider: R26 33 kOhm
+# (battery -> tap) over R27 100 kOhm (tap -> GND), so the ADC pin sees
+#   V_pin = V_bat * R27/(R26+R27) = V_bat * 100/133 = 0.752 * V_bat
+# and the sensor multiplies the pin voltage by 1.33 back to the battery voltage.
+#
+# `attenuation: 11db` is REQUIRED: a full 4.2 V cell puts ~3.16 V on the pin
+# (0db would clip at ~1.1 V). A LiPo (3.0..4.2 V) maps to ~2.26..3.16 V, inside
+# the ESP32-S3 ADC1 range. GPIO5 is an ADC1 channel (usable while WiFi is up);
+# I2S LRCLK was moved to GPIO14 (packages/esp-web-radio-audio.yaml) to free it.
+#
+# This sensor only publishes the voltage. The SOC (percent) and the charging
+# flag are derived in `update_battery_status` (packages/esp-web-radio-lvgl_ui.yaml),
+# which also refreshes the system-bar glyph and the Settings rows.
+# ---------------------------------------------------------------------------
+sensor:
+  - platform: adc
+    id: battery_voltage
+    pin: GPIO5
+    name: "Battery Voltage"
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    attenuation: 11db
+    update_interval: 30s
+    filters:
+      # Median de-noises the ADC, then scale pin -> battery voltage (divider 1.33).
+      - median:
+          window_size: 5
+          send_every: 1
+          send_first_at: 1
+      - multiply: 1.33
+    on_value:
+      - script.execute: update_battery_status
+
+globals:
+  # Battery state-of-charge (0..100 %), derived from battery_voltage.
+  - id: battery_percent
+    type: int
+    restore_value: no
+    initial_value: "0"
+  # Charging flag: the IP5306 pushes the sensed voltage up while charging, so
+  # this is a voltage-threshold + rising-trend approximation (see the script).
+  - id: battery_charging
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  # Previous sample, used for the rising-trend charging detection.
+  - id: battery_prev_voltage
+    type: float
+    restore_value: no
+    initial_value: "0.0"
+
+# ---------------------------------------------------------------------------
+# Software reboot (Settings "Перезагрузить" button) and software power off
+# (Settings "Выключить" button). Power off uses deep sleep: the device stops
+# everything and wakes again after `sleep_duration` (or on reset / power cycle).
+# ---------------------------------------------------------------------------
+button:
+  - platform: restart
+    id: btn_restart
+    name: "Reboot"
+
+deep_sleep:
+  id: power_off
+  # Practical "off" for a battery device: sleep, then auto-wake after this
+  # interval. Increase for a longer off period. A true "off until a button press"
+  # would need an RTC-capable wake GPIO - not wired on this board yet.
+  sleep_duration: 1h

@@ -42,6 +42,16 @@ AUTHORITATIVE = {
     'text_volume_plus':   0xF075D,   # mdi-volume-plus
     'text_volume_minus':  0xF075E,   # mdi-volume-minus
     'text_volume_off':    0xF0581,   # mdi-volume-off
+    'text_restart':       0xF0709,   # mdi-restart
+    'text_equalizer':     0xF01DC,   # mdi-equalizer
+    'text_power':         0xF0425,   # mdi-power
+    'battery_outline':    0xF008E,   # mdi-battery-outline (0%)
+    'battery_20':         0xF007B,   # mdi-battery-20
+    'battery_40':         0xF007D,   # mdi-battery-40
+    'battery_60':         0xF007F,   # mdi-battery-60
+    'battery_80':         0xF0081,   # mdi-battery-80
+    'battery_full':       0xF0079,   # mdi-battery (100%)
+    'battery_charging':   0xF0084,   # mdi-battery-charging
 }
 
 

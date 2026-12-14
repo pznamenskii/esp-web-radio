@@ -7,7 +7,8 @@
 #
 # Wiring:
 #   BCLK  = GPIO6
-#   LRCLK = GPIO5
+#   LRCLK = GPIO14   (moved off GPIO5, which now reads the battery ADC - see
+#                     packages/esp-web-radio-hardware.yaml)
 #   DOUT  = GPIO15
 #   MCLK  = GPIO16
 #   MUTE  = GPIO7   (LOW mutes the DAC)
@@ -19,7 +20,7 @@
 # I2S Audio → PCM5102A
 # ──────────────────────────────────────
 i2s_audio:
-  i2s_lrclk_pin: GPIO5
+  i2s_lrclk_pin: GPIO14
   i2s_bclk_pin: GPIO6
   i2s_mclk_pin: GPIO16
 

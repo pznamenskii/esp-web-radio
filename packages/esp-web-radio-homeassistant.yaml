@@ -1201,6 +1201,7 @@ sensor:
     update_interval: 60s
     on_value:
       - script.execute: refresh_settings_info
+      - script.execute: update_wifi_status_icon
 
   # Uptime in seconds - source for the uptime_human text sensor above.
   - platform: uptime

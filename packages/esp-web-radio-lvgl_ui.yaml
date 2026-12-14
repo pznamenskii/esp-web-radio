@@ -173,6 +173,103 @@ script:
             - delay: 400ms
 
   # ---------------------------------------------------------------------------
+  # System-bar WiFi glyph: pick the signal-strength icon by RSSI (same
+  # thresholds as the Settings WiFi row). Guarded so it never overrides the
+  # AP-mode cog glyph (wifi_status is the blinking wifi-cog while ap_active).
+  # Triggered by wifi_level.on_value and wifi.on_connect.
+  # ---------------------------------------------------------------------------
+  - id: update_wifi_status_icon
+    then:
+      - if:
+          condition:
+            lambda: 'return id(wifi_connected) && !id(ap_active);'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(wifi_level).has_state();'
+                then:
+                  - lvgl.label.update:
+                      id: wifi_status
+                      text: !lambda |-
+                        float rssi = id(wifi_level).state;
+                        if (rssi >= -50.0f) return "${wifi_100}";
+                        if (rssi >= -65.0f) return "${wifi_75}";
+                        if (rssi >= -78.0f) return "${wifi_50}";
+                        return "${wifi_25}";
+
+  # ---------------------------------------------------------------------------
+  # Battery status: derive SOC (percent) and the charging flag from the
+  # `battery_voltage` ADC sensor, then refresh the system-bar glyph and the
+  # Settings rows (via refresh_settings_info). Triggered by battery_voltage's
+  # on_value (packages/esp-web-radio-hardware.yaml).
+  #   - SOC: piecewise-linear LiPo discharge curve (approximate, light load).
+  #   - Charging: the IP5306 raises the sensed voltage while charging, so a
+  #     threshold (>= 4.15 V, hysteresis down to 4.05 V) plus a rising-trend
+  #     check approximate the charge state (documented approximation).
+  # ---------------------------------------------------------------------------
+  - id: update_battery_status
+    then:
+      - lambda: |-
+          if (!id(battery_voltage).has_state()) {
+            lv_obj_set_hidden(id(battery_status), true);
+            return;
+          }
+          float v = id(battery_voltage).state;
+          // SOC: piecewise-linear LiPo curve (4.20 V = 100 %, 3.30 V = 0 %).
+          static const float volts[] = {4.20f, 4.10f, 4.00f, 3.90f, 3.80f, 3.70f, 3.60f, 3.50f, 3.40f, 3.30f};
+          static const int   pcts[]  = {100,    90,    80,    65,    50,    35,    20,    10,     5,     0};
+          const int n = sizeof(volts) / sizeof(volts[0]);
+          int p = 0;
+          if (v >= volts[0]) {
+            p = 100;
+          } else if (v <= volts[n - 1]) {
+            p = 0;
+          } else {
+            for (int i = 0; i < n - 1; i++) {
+              if (v <= volts[i] && v >= volts[i + 1]) {
+                float f = (v - volts[i + 1]) / (volts[i] - volts[i + 1]);
+                p = (int)(pcts[i + 1] + f * (pcts[i] - pcts[i + 1]) + 0.5f);
+                break;
+              }
+            }
+          }
+          id(battery_percent) = p;
+          // Charging: threshold with hysteresis + rising-trend fallback.
+          bool charging = id(battery_charging);
+          if (v >= 4.15f) {
+            charging = true;
+          } else if (v <= 4.05f) {
+            charging = false;
+          } else if (id(battery_prev_voltage) > 0.0f && (v - id(battery_prev_voltage)) >= 0.02f && v > 3.95f) {
+            charging = true;
+          }
+          id(battery_charging) = charging;
+          id(battery_prev_voltage) = v;
+          // System-bar glyph + colour.
+          const char *glyph;
+          if (charging) {
+            glyph = "${battery_charging}";
+          } else if (p < 10) {
+            glyph = "${battery_outline}";
+          } else if (p < 30) {
+            glyph = "${battery_20}";
+          } else if (p < 50) {
+            glyph = "${battery_40}";
+          } else if (p < 70) {
+            glyph = "${battery_60}";
+          } else if (p < 90) {
+            glyph = "${battery_80}";
+          } else {
+            glyph = "${battery_full}";
+          }
+          lv_label_set_text(id(battery_status), glyph);
+          uint32_t col = charging ? ${color_ok} : (p < 15 ? ${color_danger} : ${color_text_primary});
+          lv_obj_set_style_text_color(id(battery_status), lv_color_hex(col), 0);
+          lv_obj_set_hidden(id(battery_status), false);
+      # Refresh the Settings rows (percent + charging) via the single writer.
+      - script.execute: refresh_settings_info
+
+  # ---------------------------------------------------------------------------
   # Station list population - single source of truth for the Stations page
   # (packages/esp-web-radio-page_stations.yaml).
   # Name source while HA is connected: the `station_N_name` attributes of
@@ -589,6 +686,7 @@ wifi:
     - script.execute: update_clock
     - script.execute: refresh_stations   # offline names first; HA names arrive on api connect
     - script.execute: refresh_settings_info   # Info page: seed the WiFi row
+    - script.execute: update_wifi_status_icon  # top bar: RSSI-based wifi glyph
     # Safety net: if we reconnect while the AP setup page is still up,
     # return to Now Playing immediately (the interval is dormant while connected).
     - if:
@@ -823,6 +921,16 @@ lvgl:
           text_font: menu24
           text_align: right
           text_color: ${color_accent}
+      - label:        # battery level / charging (top-right cluster)
+          id: battery_status
+          hidden: true
+          align: TOP_RIGHT
+          x: -65
+          y: 0
+          text: "${battery_full}"
+          text_font: menu24
+          text_align: right
+          text_color: ${color_text_primary}
       # Bottom nav indicator: 1/3 of the screen wide, transparent, centered at
       # the screen bottom. Height = focused glyph (menu24 = 24 px) + 1 px pad;
       # top edge lands at y=294, exactly where the Now Playing controls row

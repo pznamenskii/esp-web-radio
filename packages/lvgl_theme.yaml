@@ -20,6 +20,11 @@ substitutions:
   color_text_muted:   0x8E9FB8   # secondary text
   color_border:       0x162038   # borders (same hue as panels)
 
+  # ── Status / battery accents ──
+  color_ok:           0x39D19C   # charging / healthy battery (mint green)
+  color_danger:       0xFF3B30   # destructive action / low battery (red)
+  color_danger_dark:  0xC81E1E   # danger gradient end
+
   # ── Font aliases (resolved from display-fonts.yaml) ──
   font_body:          f_body
   font_small:         f_small
@@ -175,3 +180,15 @@ lvgl:
       border_color: ${color_border}
       radius: 12
       pad_all: 0
+
+    # Destructive-action button (Settings "power off" row): red gradient so the
+    # destructive control is visually distinct from the orange accent.
+    - id: danger_button
+      bg_color: ${color_danger}
+      bg_grad_color: ${color_danger_dark}
+      bg_grad_dir: VER
+      bg_opa: COVER
+      border_width: 0
+      radius: 12
+      pad_all: 0
+      text_color: 0xFFFFFF
