@@ -175,9 +175,10 @@ script:
                   if (p < 70) return "${battery_60}";
                   if (p < 90) return "${battery_80}";
                   return "${battery_full}";
-            - lvgl.label.update:
-                id: settings_lbl_charging
-                text: !lambda 'return id(battery_charging) ? "Заряжается" : "Не заряжается";'
+            # Plain lambda + lv_label_set_text: a single-return `!lambda` string
+            # ternary would make ESPHome append `.c_str()` to a `const char*`.
+            - lambda: |-
+                lv_label_set_text(id(settings_lbl_charging), id(battery_charging) ? "Заряжается" : "Не заряжается");
             - lambda: |-
                 uint32_t c = id(battery_charging) ? ${color_ok} : (id(battery_percent) < 15 ? ${color_danger} : ${color_accent});
                 lv_obj_set_style_text_color(id(settings_lbl_battery_icon), lv_color_hex(c), 0);
@@ -222,10 +223,10 @@ script:
   - id: show_settings_confirm_popup
     mode: restart
     then:
-      - lvgl.label.update:
-          id: settings_lbl_confirm
-          text: !lambda |-
-            return id(confirm_action) == 2 ? "Выключить устройство?" : "Перезагрузить устройство?";
+      # Plain lambda + lv_label_set_text (see note above): avoids the
+      # single-return string-lambda `.c_str()` codegen issue.
+      - lambda: |-
+          lv_label_set_text(id(settings_lbl_confirm), id(confirm_action) == 2 ? "Выключить устройство?" : "Перезагрузить устройство?");
       - lvgl.widget.show: settings_confirm_popup
       - delay: 8s
       - lvgl.widget.hide: settings_confirm_popup

@@ -118,7 +118,7 @@ binary_sensor:
 #   V_pin = V_bat * R27/(R26+R27) = V_bat * 100/133 = 0.752 * V_bat
 # and the sensor multiplies the pin voltage by 1.33 back to the battery voltage.
 #
-# `attenuation: 11db` is REQUIRED: a full 4.2 V cell puts ~3.16 V on the pin
+# `attenuation: 12db` is REQUIRED: a full 4.2 V cell puts ~3.16 V on the pin
 # (0db would clip at ~1.1 V). A LiPo (3.0..4.2 V) maps to ~2.26..3.16 V, inside
 # the ESP32-S3 ADC1 range. GPIO5 is an ADC1 channel (usable while WiFi is up);
 # I2S LRCLK was moved to GPIO14 (packages/esp-web-radio-audio.yaml) to free it.
@@ -135,7 +135,7 @@ sensor:
     unit_of_measurement: "V"
     device_class: voltage
     state_class: measurement
-    attenuation: 11db
+    attenuation: 12db
     update_interval: 30s
     filters:
       # Median de-noises the ADC, then scale pin -> battery voltage (divider 1.33).
