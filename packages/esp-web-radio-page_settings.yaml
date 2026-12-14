@@ -150,19 +150,20 @@ script:
                 text: !lambda 'return id(reset_reason).state.c_str();'
           else:
             - lvgl.widget.hide: settings_row_reset
-      # Battery rows (percent + charging state): sourced from the globals set by
-      # `update_battery_status` (packages/esp-web-radio-lvgl_ui.yaml) and the
-      # `battery_voltage` ADC sensor (packages/esp-web-radio-hardware.yaml).
-      # Rows show "—" until the first ADC reading arrives.
+      # Battery rows: sourced from the globals set by `update_battery_status`
+      # (packages/esp-web-radio-lvgl_ui.yaml) and the `battery_adc` sensor
+      # (packages/esp-web-radio-hardware.yaml). The percent row shows
+      # "pct% / scaled V / raw V" for diagnosis. Rows show "—" until the first
+      # ADC reading arrives.
       - if:
           condition:
-            lambda: 'return id(battery_voltage).has_state();'
+            lambda: 'return id(battery_adc).has_state();'
           then:
             - lvgl.label.update:
                 id: settings_lbl_battery
                 text: !lambda |-
-                  char buf[8];
-                  snprintf(buf, sizeof(buf), "%d%%", id(battery_percent));
+                  char buf[40];
+                  snprintf(buf, sizeof(buf), "%d%% / %.2fV / %.2fV", id(battery_percent), id(battery_volts), id(battery_raw));
                   return buf;
             - lvgl.label.update:
                 id: settings_lbl_battery_icon
@@ -538,9 +539,10 @@ lvgl:
               - label:
                   id: settings_lbl_battery
                   styles: text_body
-                  x: 280
+                  text_font: ${font_small}
+                  x: 230
                   y: 0
-                  width: 152
+                  width: 202
                   height: 48
                   text: "—"
                   text_align: RIGHT

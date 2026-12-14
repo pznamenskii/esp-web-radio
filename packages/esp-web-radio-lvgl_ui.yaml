@@ -199,9 +199,10 @@ script:
 
   # ---------------------------------------------------------------------------
   # Battery status: derive SOC (percent) and the charging flag from the
-  # `battery_voltage` ADC sensor, then refresh the system-bar glyph and the
-  # Settings rows (via refresh_settings_info). Triggered by battery_voltage's
-  # on_value (packages/esp-web-radio-hardware.yaml).
+  # `battery_adc` sensor (raw pin voltage; the divider ratio is applied here),
+  # then refresh the system-bar glyph and the Settings rows (via
+  # refresh_settings_info). Triggered by battery_adc's on_value
+  # (packages/esp-web-radio-hardware.yaml).
   #   - SOC: piecewise-linear LiPo discharge curve (approximate, light load).
   #   - Charging: the IP5306 raises the sensed voltage while charging, so a
   #     threshold (>= 4.15 V, hysteresis down to 4.05 V) plus a rising-trend
@@ -210,11 +211,15 @@ script:
   - id: update_battery_status
     then:
       - lambda: |-
-          if (!id(battery_voltage).has_state()) {
+          if (!id(battery_adc).has_state()) {
             lv_obj_set_hidden(id(battery_status), true);
             return;
           }
-          float v = id(battery_voltage).state;
+          float raw = id(battery_adc).state;
+          // Divider R26 33k / R27 100k -> battery voltage = pin voltage * 1.33.
+          float v = raw * 1.33f;
+          id(battery_raw) = raw;
+          id(battery_volts) = v;
           // SOC: piecewise-linear LiPo curve (4.20 V = 100 %, 3.30 V = 0 %).
           static const float volts[] = {4.20f, 4.10f, 4.00f, 3.90f, 3.80f, 3.70f, 3.60f, 3.50f, 3.40f, 3.30f};
           static const int   pcts[]  = {100,    90,    80,    65,    50,    35,    20,    10,     5,     0};
@@ -266,13 +271,14 @@ script:
           uint32_t col = charging ? ${color_ok} : (p < 15 ? ${color_danger} : ${color_text_primary});
           lv_obj_set_style_text_color(id(battery_status), lv_color_hex(col), 0);
           lv_obj_set_hidden(id(battery_status), false);
-      # DIAG (temporary): scaled ADC voltage + derived SOC/charging, so the
+      # DIAG (temporary): raw + scaled voltage + derived SOC/charging, so the
       # "battery always ~0 / never charging" report can be pinpointed from a log.
       - logger.log:
           tag: diag
-          format: "BAT diag: V=%.3f pct=%d charging=%d prev=%.3f"
+          format: "BAT diag: raw=%.3f V=%.3f pct=%d charging=%d prev=%.3f"
           args:
-            - 'id(battery_voltage).has_state() ? id(battery_voltage).state : -1.0f'
+            - 'id(battery_raw)'
+            - 'id(battery_volts)'
             - 'id(battery_percent)'
             - 'id(battery_charging)'
             - 'id(battery_prev_voltage)'

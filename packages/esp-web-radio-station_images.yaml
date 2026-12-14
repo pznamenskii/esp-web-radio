@@ -45,11 +45,11 @@ mapping:
       "logo_rock_fm.png": station_img_4              # Rock FM
       "logo_avtoradio.png": station_img_5            # Авторадио
       "logo_dorozhnoe_radio.png": station_img_6      # Дорожное Радио
-      "logo_radio_maximum.png": station_img_7        # Радио Maximum
+      "logo_radio_maksimum.png": station_img_7        # Радио Maximum
       "logo_dfm.png": station_img_8                  # DFM
       "logo_nrj_russia.png": station_img_9                  # NRJ
       "logo_russkoe_radio.png": station_img_10       # Русское Радио
-      "logo_ultra.png": station_img_11               # Ultra
+      "logo_radio_ultra.png": station_img_11               # Ultra
       "logo_comedy_radio.png": station_img_12        # Comedy Radio
 
 image:

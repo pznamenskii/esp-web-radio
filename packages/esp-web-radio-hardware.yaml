@@ -129,26 +129,37 @@ binary_sensor:
 # ---------------------------------------------------------------------------
 sensor:
   - platform: adc
-    id: battery_voltage
+    id: battery_adc
     pin: GPIO5
-    name: "Battery Voltage"
+    name: "Battery ADC"
     unit_of_measurement: "V"
     device_class: voltage
     state_class: measurement
     attenuation: 12db
     update_interval: 30s
     filters:
-      # Median de-noises the ADC, then scale pin -> battery voltage (divider 1.33).
+      # Median de-noises the ADC. The divider ratio is applied in
+      # `update_battery_status` (raw pin voltage * 1.33) so BOTH the raw pin
+      # voltage and the scaled battery voltage can be shown (diagnostics).
       - median:
           window_size: 5
           send_every: 1
           send_first_at: 1
-      - multiply: 1.33
     on_value:
       - script.execute: update_battery_status
 
 globals:
-  # Battery state-of-charge (0..100 %), derived from battery_voltage.
+  # Raw ADC pin voltage (before the divider ratio) and the scaled battery
+  # voltage (raw * 1.33) - both shown on the Settings battery row for diagnosis.
+  - id: battery_raw
+    type: float
+    restore_value: no
+    initial_value: "0.0"
+  - id: battery_volts
+    type: float
+    restore_value: no
+    initial_value: "0.0"
+  # Battery state-of-charge (0..100 %), derived from the scaled voltage.
   - id: battery_percent
     type: int
     restore_value: no

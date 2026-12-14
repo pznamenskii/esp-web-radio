@@ -1,0 +1,81 @@
+[21:27:03][D][main:2560]: [TCH] touch at (132, 327)
+[21:27:03][D][main:3516]: [SWIPE] right gesture -> previous page
+[21:27:03][D][main:A482]: [UI] page change -> current_page=2
+[21:27:03][W][component:446]: lvgl took a long time for an operation (83 ms), max is 80 ms
+[21:27:03][D][main:C563]: [TCH] release
+[21:27:03][D][main:2560]: [TCH] touch at (238, 150)
+[21:27:03][D][main:C563]: [TCH] release
+[21:27:03][D][main:2560]: [TCH] touch at (107, 190)
+[21:27:04][D][main:2645]: media player playing[I][spectrum_viz:096]: [VIZ] bars(px): 60 39 18 13 7 20 23 27 24 24 17 15 9 7 2 2
+[21:27:04][I][safe_mode:150]: Boot seems successful; resetting boot loop counter
+[21:27:05][D][preferences:255]: Writing 1 items: 0 cached, 1 written, 0 failed
+[21:27:07][D][diag:3046]: BAT diag: V=3.070 pct=0 charging=0 prev=3.070
+[21:27:09][I][spectrum_viz:096]: [VIZ] bars(px): 51 34 22 16 15 20 24 29 26 19 19 16 23 20 6 2
+[21:27:14][I][spectrum_viz:096]: [VIZ] bars(px): 61 17 18 11 11 17 20 22 19 22 19 11 13 10 2 2
+[21:27:19][I][spectrum_viz:096]: [VIZ] bars(px): 53 42 48 38 31 32 26 38 37 34 13 21 6 2 2 2
+[21:27:24][I][spectrum_viz:096]: [VIZ] bars(px): 65 32 37 29 29 25 28 35 29 22 25 23 12 3 2 2
+[21:27:29][I][spectrum_viz:096]: [VIZ] bars(px): 53 31 24 19 21 22 20 29 23 30 27 33 36 17 5 2
+[21:27:34][I][spectrum_viz:096]: [VIZ] bars(px): 45 34 42 35 25 26 34 38 30 27 18 14 6 2 2 2
+[21:27:37][D][diag:3046]: BAT diag: V=3.086 pct=0 charging=0 prev=3.086
+[21:27:39][I][spectrum_viz:096]: [VIZ] bars(px): 69 39 16 14 20 26 28 30 19 18 18 17 10 8 2 2
+[21:27:44][I][spectrum_viz:096]: [VIZ] bars(px): 56 49 45 48 33 22 25 38 30 27 18 13 8 8 2 2
+[21:27:45][D][main:2560]: [TCH] touch at (110, 210)
+[21:27:45][D][main:4215]: [SWIPE] left gesture -> next page
+[21:27:45][D][main:A482]: [UI] page change -> current_page=0
+[21:27:45][W][component:446]: lvgl took a long time for an operation (161 ms), max is 160 ms
+[21:27:46][D][main:C563]: [TCH] release
+[21:27:50][I][spectrum_viz:096]: [VIZ] bars(px): 51 32 21 21 25 31 26 34 34 30 19 19 15 7 2 2
+[21:27:56][I][spectrum_viz:096]: [VIZ] bars(px): 49 38 19 17 29 33 31 34 22 31 14 22 13 10 5 2
+[21:27:57][D][main:2560]: [TCH] touch at (139, 133)
+[21:27:57][D][main:3482]: [SWIPE] left gesture -> next page
+[21:27:57][D][main:A482]: [UI] page change -> current_page=1
+[21:27:58][D][main:C563]: [TCH] release
+[21:27:59][D][main:2560]: [TCH] touch at (233, 327)
+[21:27:59][D][main:C563]: [TCH] release
+[21:27:59][D][main:4002]: [UI] CLICKED station 7
+[21:27:59][D][diag:B269]: play_station: HA play_media station=7 entity=media_player.esp_radio_ma uri=library://radio/20
+[21:27:59][E][mapping:049]: Key 'logo_radio_maksimum.png' not found in mapping
+[21:27:59][D][main:A482]: [UI] page change -> current_page=0
+[21:28:01][D][homeassistant.text_sensor:013]: 'media_player.esp_radio_ma::media_artist': Got attribute state 'None'
+[21:28:01][D][diag:@590]: MA media_artist='None'
+[21:28:01][D][homeassistant.text_sensor:013]: 'media_player.esp_radio_ma::media_title': Got attribute state 'Радио Максимум'
+[21:28:01][D][diag:@627]: MA media_title='Радио Максимум'
+[21:28:01][D][homeassistant.text_sensor:013]: 'media_player.esp_radio_ma::media_content_id': Got attribute state 'library://radio/20'
+[21:28:01][D][diag:2513]: MA media_content_id='library://radio/20'
+[21:28:01][E][mapping:049]: Key 'logo_radio_maksimum.png' not found in mapping
+[21:28:01][D][homeassistant.text_sensor:013]: 'media_player.esp_radio_ma::media_album_name': Got attribute state 'None'
+[21:28:01][D][diag:2529]: MA media_album_name='None'
+[21:28:01][E][mapping:049]: Key 'logo_radio_maksimum.png' not found in mapping
+[21:28:01][D][speaker_media_player.pipeline:121]: Reading FLAC file type
+[21:28:01][D][ring_buffer:041][med_read]: Created ring buffer with size 1000000
+[21:28:01][D][speaker_media_player.pipeline:131]: Decoded audio has 2 channels, 48000 Hz sample rate, and 16 bits per sample
+[21:28:03][I][spectrum_viz:096]: [VIZ] bars(px): 35 21 34 28 5 5 5 3 12 27 21 16 19 15 9 2
+[21:28:05][D][preferences:255]: Writing 2 items: 0 cached, 2 written, 0 failed
+[21:28:07][D][diag:3046]: BAT diag: V=3.103 pct=0 charging=0 prev=3.103
+[21:28:09][I][spectrum_viz:096]: [VIZ] bars(px): 53 29 20 17 12 9 8 12 10 13 12 23 29 16 2 2
+[21:28:15][I][spectrum_viz:096]: [VIZ] bars(px): 67 45 27 13 24 35 32 24 2 2 2 4 2 2 2 2
+[21:28:22][I][spectrum_viz:096]: [VIZ] bars(px): 70 70 39 56 47 31 23 21 9 5 4 4 4 6 2 2
+[21:28:28][I][spectrum_viz:096]: [VIZ] bars(px): 72 63 51 41 30 24 15 8 10 2 2 2 2 2 2 2
+[21:28:34][I][spectrum_viz:096]: [VIZ] bars(px): 72 45 47 46 34 21 19 18 9 15 16 15 6 7 4 2
+[21:28:37][D][diag:3046]: BAT diag: V=3.104 pct=0 charging=0 prev=3.104
+[21:28:40][I][spectrum_viz:096]: [VIZ] bars(px): 72 60 37 36 34 34 20 35 16 18 12 9 4 2 2 2
+[21:28:47][I][spectrum_viz:096]: [VIZ] bars(px): 67 35 26 51 49 33 37 23 18 8 9 7 3 2 2 2
+[21:28:53][I][spectrum_viz:096]: [VIZ] bars(px): 66 59 49 54 42 30 44 31 11 20 18 13 4 5 2 2
+[21:29:00][I][spectrum_viz:096]: [VIZ] bars(px): 65 36 30 25 24 31 22 20 20 18 17 27 22 23 16 2
+[21:29:07][I][spectrum_viz:096]: [VIZ] bars(px): 74 37 28 22 31 29 31 25 28 25 17 14 6 7 2 2
+[21:29:07][D][diag:3046]: BAT diag: V=3.104 pct=0 charging=0 prev=3.104
+[21:29:13][I][spectrum_viz:096]: [VIZ] bars(px): 63 53 36 33 33 31 40 23 19 20 23 17 13 6 2 2
+[21:29:20][I][spectrum_viz:096]: [VIZ] bars(px): 70 44 47 55 57 51 38 19 7 9 5 20 18 16 2 2
+[21:29:25][I][spectrum_viz:096]: [VIZ] bars(px): 23 28 31 31 21 13 24 20 2 2 2 2 2 2 2 2
+[21:29:30][I][spectrum_viz:096]: [VIZ] bars(px): 26 25 35 40 40 38 31 16 2 2 2 2 2 2 2 2
+[21:29:35][I][spectrum_viz:096]: [VIZ] bars(px): 71 43 22 22 24 26 27 28 2 2 2 2 2 2 2 2
+[21:29:37][D][diag:3046]: BAT diag: V=3.434 pct=7 charging=0 prev=3.434
+[21:29:40][I][spectrum_viz:096]: [VIZ] bars(px): 59 45 20 20 16 14 12 9 2 2 2 2 2 2 2 2
+[21:29:45][I][spectrum_viz:096]: [VIZ] bars(px): 74 40 34 35 37 30 22 12 2 2 2 2 2 2 2 2
+[21:29:51][I][spectrum_viz:096]: [VIZ] bars(px): 57 29 32 28 30 23 24 16 4 2 2 2 2 2 2 2
+[21:29:56][I][spectrum_viz:096]: [VIZ] bars(px): 52 34 37 37 30 44 42 29 19 11 2 3 7 2 2 2
+[21:30:02][I][spectrum_viz:096]: [VIZ] bars(px): 72 44 37 41 36 44 40 40 25 15 11 7 2 2 2 2
+[21:30:07][D][diag:3046]: BAT diag: V=3.104 pct=0 charging=0 prev=3.104
+[21:30:09][I][spectrum_viz:096]: [VIZ] bars(px): 51 48 34 41 33 26 36 40 20 10 4 3 4 5 2 2
+[21:30:15][I][spectrum_viz:096]: [VIZ] bars(px): 59 54 47 44 38 33 28 32 30 30 12 7 5 2 2 2
+[21:30:21][I][spectrum_viz:096]: [VIZ] bars(px): 60 50 46 38 42 36 33 18 21 16 10 4 2 2 2 2
