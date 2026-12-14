@@ -732,60 +732,7 @@ lvgl:
                   long_mode: CLIP
                   text_font: ${font_body}
                   text_color: ${color_text_primary}
-        # ── Confirm popup (reboot / power off): drawn last so it renders above
-        # the rows. The question text is set by show_settings_confirm_popup from
-        # the pending `confirm_action`; "Подтвердить" runs confirm_settings_action.
-        - obj:
-            id: settings_confirm_popup
-            styles: panel
-            x: 50
-            y: 130
-            width: 380
-            height: 120
-            pad_all: 0
-            scrollbar_mode: "OFF"
-            clickable: true
-            hidden: true
-            widgets:
-              - label:
-                  id: settings_lbl_confirm
-                  x: 20
-                  y: 16
-                  width: 340
-                  height: 40
-                  text: "Выключить устройство?"
-                  text_font: ${font_body}
-                  text_color: ${color_text_primary}
-                  text_align: CENTER
-              - button:
-                  id: settings_btn_confirm_cancel
-                  styles: station_button
-                  x: 30
-                  y: 66
-                  width: 150
-                  height: 40
-                  on_click:
-                    - logger.log: "[UI] CLICKED confirm cancel"
-                    - lvgl.widget.hide: settings_confirm_popup
-                  widgets:
-                    - label:
-                        align: CENTER
-                        text: "Отмена"
-                        text_font: ${font_body}
-                        text_color: ${color_text_primary}
-              - button:
-                  id: settings_btn_confirm_ok
-                  styles: danger_button
-                  x: 200
-                  y: 66
-                  width: 150
-                  height: 40
-                  on_click:
-                    - logger.log: "[UI] CLICKED confirm ok"
-                    - script.execute: confirm_settings_action
-                  widgets:
-                    - label:
-                        align: CENTER
-                        text: "Подтвердить"
-                        text_font: ${font_body}
-                        text_color: 0xFFFFFF
+        # NOTE: the confirm popup (reboot / power off) lives in `top_layer`
+        # (packages/esp-web-radio-lvgl_ui.yaml), NOT on this scrollable page: as
+        # a page child it scrolled with the content, so when the tapped row
+        # (y=446/502) was scrolled into view the popup ended up off-screen.

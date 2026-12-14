@@ -266,6 +266,16 @@ script:
           uint32_t col = charging ? ${color_ok} : (p < 15 ? ${color_danger} : ${color_text_primary});
           lv_obj_set_style_text_color(id(battery_status), lv_color_hex(col), 0);
           lv_obj_set_hidden(id(battery_status), false);
+      # DIAG (temporary): scaled ADC voltage + derived SOC/charging, so the
+      # "battery always ~0 / never charging" report can be pinpointed from a log.
+      - logger.log:
+          tag: diag
+          format: "BAT diag: V=%.3f pct=%d charging=%d prev=%.3f"
+          args:
+            - 'id(battery_voltage).has_state() ? id(battery_voltage).state : -1.0f'
+            - 'id(battery_percent)'
+            - 'id(battery_charging)'
+            - 'id(battery_prev_voltage)'
       # Refresh the Settings rows (percent + charging) via the single writer.
       - script.execute: refresh_settings_info
 
@@ -1025,6 +1035,69 @@ lvgl:
                       text: ${text_nav_settings}
                       text_font: nav20
                       text_color: ${color_text_muted}
+      # ---------------------------------------------------------------------
+      # Confirm popup (reboot / power off). Screen-fixed (top_layer, centered)
+      # rather than a child of the scrollable Settings page - as a page child it
+      # scrolled with the content, so when the tapped row (y=446/502) was
+      # scrolled into view the popup (fixed y=130) was off-screen (reported as
+      # "button does nothing"). Label text + show/hide are driven by the
+      # page_settings scripts (`show_settings_confirm_popup` /
+      # `confirm_settings_action`); `confirm_action` = 1 reboot, 2 power off.
+      # ---------------------------------------------------------------------
+      - obj:
+          id: settings_confirm_popup
+          hidden: true
+          clickable: true
+          align: CENTER
+          width: 380
+          height: 120
+          styles: panel
+          pad_all: 0
+          scrollable: false
+          scrollbar_mode: "OFF"
+          widgets:
+            - label:
+                id: settings_lbl_confirm
+                x: 20
+                y: 16
+                width: 340
+                height: 40
+                text: "Выключить устройство?"
+                text_font: ${font_body}
+                text_color: ${color_text_primary}
+                text_align: CENTER
+            - button:
+                id: settings_btn_confirm_cancel
+                styles: station_button
+                x: 30
+                y: 66
+                width: 150
+                height: 40
+                on_click:
+                  - logger.log: "[UI] CLICKED confirm cancel"
+                  - lvgl.widget.hide: settings_confirm_popup
+                widgets:
+                  - label:
+                      align: CENTER
+                      text: "Отмена"
+                      text_font: ${font_body}
+                      text_color: ${color_text_primary}
+            - button:
+                id: settings_btn_confirm_ok
+                styles: danger_button
+                x: 200
+                y: 66
+                width: 150
+                height: 40
+                on_click:
+                  - logger.log: "[UI] CLICKED confirm ok"
+                  - script.execute: confirm_settings_action
+                widgets:
+                  - label:
+                      align: CENTER
+                      text: "Подтвердить"
+                      text_font: ${font_body}
+                      text_color: 0xFFFFFF
       # ---------------------------------------------------------------------
       # OTA progress modal - declared LAST inside top_layer so it renders above
       # the bottom nav indicator. `ota_backdrop` dims the page and blocks input;
