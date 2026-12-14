@@ -96,7 +96,7 @@ image:
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo_radio_maximum.png
+    file: ../icons/logo_radio_maksimum.png
     id: station_img_7
     type: rgb565
     transparency: alpha_channel
@@ -124,7 +124,7 @@ image:
     resize: 40x40
 
   - platform: file
-    file: ../icons/logo_ultra.png
+    file: ../icons/logo_radio_ultra.png
     id: station_img_11
     type: rgb565
     transparency: alpha_channel
